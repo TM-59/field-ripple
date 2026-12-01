@@ -50,6 +50,10 @@
     cursor: wait;
     opacity: 0.65;
   }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
   button:focus-visible,
   a:focus-visible,
   input:focus-visible {
@@ -68,10 +72,6 @@
   }
   .primary:hover {
     background: #aff0fb;
-  }
-  a {
-    color: inherit;
-    text-decoration: none;
   }
   p {
     line-height: 1.65;
@@ -227,6 +227,27 @@
     background: rgba(7, 16, 27, 0.9);
     border-top: 1px solid #3b4d5b;
   }
+  .instrument-title > span {
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .push span {
+    display: block;
+    font-size: 14px;
+    margin-top: 6px;
+  }
+  .readouts span,
+  .readouts small {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: 0.08em;
+  }
+  .controls h3 span {
+    font-size: 14px;
+    color: var(--muted);
+  }
   .entry-foot span:nth-child(2) {
     font-family: Georgia, serif;
     font-size: 19px;
@@ -250,6 +271,10 @@
   .lab-heading h1 {
     font-size: 42px;
     margin-bottom: 10px;
+  }
+  .explanation p {
+    font-size: 14px;
+    color: #c1d0db;
   }
   .lab-heading p:last-child {
     color: #b9ccd8;
@@ -298,11 +323,6 @@
     font-size: 15px;
     margin: 0;
     font-weight: 550;
-  }
-  .instrument-title > span {
-    font-size: 14px;
-    color: var(--muted);
-    letter-spacing: 0.1em;
   }
   .legend {
     display: flex;
@@ -426,11 +446,6 @@
     font-size: 23px;
     line-height: 1;
   }
-  .push span {
-    display: block;
-    font-size: 14px;
-    margin-top: 6px;
-  }
   .push kbd {
     font: inherit;
     border: 1px solid #65798a;
@@ -440,11 +455,25 @@
   .transport {
     margin-top: 20px;
   }
-  .transport button:first-child {
-    flex: 1;
-  }
   .transport button {
     font-size: 14px;
+  }
+  .entry-buttons button {
+    min-height: 48px;
+  }
+  .line-transport button {
+    flex: 1;
+    min-height: 46px;
+    font-size: 14px;
+    padding: 10px;
+  }
+  .mode-switch button {
+    flex: 1;
+    font-size: 14px;
+    padding: 10px 6px;
+  }
+  .transport button:first-child {
+    flex: 1;
   }
   #limit-note {
     color: var(--amber);
@@ -465,15 +494,13 @@
     border-right: 1px solid var(--line);
     padding: 0 25px;
   }
+  .line-data div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
   .readouts > div:last-child {
     border: 0;
-  }
-  .readouts span,
-  .readouts small {
-    display: block;
-    color: var(--muted);
-    font-size: 14px;
-    letter-spacing: 0.08em;
   }
   .readouts output {
     display: block;
@@ -485,10 +512,6 @@
   .readouts small {
     letter-spacing: 0;
     font-size: 14px;
-  }
-  .controls h3 span {
-    font-size: 14px;
-    color: var(--muted);
   }
   .explanation {
     display: grid;
@@ -502,10 +525,6 @@
     font-weight: 400;
     line-height: 1.15;
     letter-spacing: -0.02em;
-  }
-  .explanation p {
-    font-size: 14px;
-    color: #c1d0db;
   }
   .explanation .model-note {
     font-size: 14px;
@@ -594,6 +613,9 @@
       gap: 12px;
       font-size: 14px;
     }
+    .instrument-title > span {
+      font-size: 14px;
+    }
     .entry-foot span:nth-child(2) {
       order: 3;
       width: 100%;
@@ -621,9 +643,6 @@
     .instrument,
     .controls {
       padding: 18px;
-    }
-    .instrument-title > span {
-      font-size: 14px;
     }
     .legend {
       font-size: 14px;
@@ -777,9 +796,6 @@
     gap: 10px;
     margin: 6px 0 10px;
   }
-  .entry-buttons button {
-    min-height: 48px;
-  }
   #load-status {
     color: var(--muted);
     font-size: 14px;
@@ -794,6 +810,11 @@
     font-size: 20px;
     margin: 0 0 12px;
     font-weight: 600;
+  }
+  .collide-heading p:last-child {
+    font-size: 15px;
+    color: #c1d0db;
+    margin: 0;
   }
   #scene-text p {
     font-size: 16px;
@@ -859,11 +880,6 @@
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 14px;
-  }
-  .line-data div {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
   }
   .line-data dt {
     font-size: 14px;
@@ -931,12 +947,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-  }
-  .line-transport button {
-    flex: 1;
-    min-height: 46px;
-    font-size: 14px;
-    padding: 10px;
   }
   .line-help {
     font-size: 14px;
@@ -1077,11 +1087,6 @@
   #scene.heavy h2 {
     color: #9aa6b0;
   }
-  .collide-heading p:last-child {
-    font-size: 15px;
-    color: #c1d0db;
-    margin: 0;
-  }
   .collide-heading .eyebrow {
     margin-bottom: 10px;
   }
@@ -1129,11 +1134,6 @@
     display: flex;
     gap: 6px;
     margin-bottom: 18px;
-  }
-  .mode-switch button {
-    flex: 1;
-    font-size: 14px;
-    padding: 10px 6px;
   }
   #scene-options button {
     text-align: left;
