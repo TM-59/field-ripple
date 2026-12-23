@@ -17,6 +17,17 @@ export const OBS = {
     'mute-off': 'Music off · M plays',
     'foot-name': 'FIELD RIPPLE / A SCALAR FIELD EXPERIMENT',
     'foot-note': 'NO SAVES · NO EXTERNAL REQUESTS',
+    'burst-held': 'LEG {n} / 5 HELD',
+    'burst-bell': 'ON THE MARK · THE BELL RINGS',
+    'res-leg': 'Leg {n} / 5 held',
+    'res-dawn': '5 / 5 legs carried · first light',
+    'res-reached': 'Reached leg {n} / 5',
+    'res-cell': 'Cell left',
+    'res-fails': 'Failures',
+    'res-red': 'In the red',
+    'res-clock': 'Night clock',
+    'gauge-legend':
+      '◔ Corner gauge: cell (outer ring, red line) · distance to the mark (inner, green within the arm) · speed as read (centre) · legs',
   },
   ja: {
     lang: 'English',
@@ -29,6 +40,17 @@ export const OBS = {
     'mute-off': '音楽なし · M で流す',
     'foot-name': 'FIELD RIPPLE / スカラー場の実験',
     'foot-note': '保存なし · 外への通信なし',
+    'burst-held': '区間 {n} / 5 達成',
+    'burst-bell': '印に止めた · 鐘が鳴る',
+    'res-leg': '区間 {n} / 5 達成',
+    'res-dawn': '5 / 5 区間を運んだ · 夜明け',
+    'res-reached': '区間 {n} / 5 に到達',
+    'res-cell': '残りの電池',
+    'res-fails': '失敗',
+    'res-red': '赤の時間',
+    'res-clock': '夜の時計',
+    'gauge-legend':
+      '◔ 隅の計器: 電池(外の輪・赤の線)· 印までの近さ(内の輪、腕の届く内で緑)· 針の読みの速さ(中央)· 区間',
   },
 };
 
