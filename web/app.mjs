@@ -572,27 +572,22 @@ const SCENES = [
     options: ['Start the night again'],
   },
 ];
-const LEG_NAMES = [
-  'LEG 1 / 5 · TO THE WEIR',
-  'LEG 2 / 5 · TO THE BELL',
-  'LEG 3 / 5 · BACK TO THE GORGE',
-  'LEG 4 / 5 · THE WATER IN THE HUT',
-  'LEG 5 / 5 · UP TO THE DAM ROAD',
-];
+// C2 (#79): the legs and the marks are dictionary keys (web/i18n.mjs); the positions are the C marks.
+const LEG_NAMES = ['leg-1', 'leg-2', 'leg-3', 'leg-4', 'leg-5'];
 /** @type {[number, string][]} */
 const MARKS = [
-  [18, 'WEIR'],
-  [30, 'MILL'],
-  [42, 'CHURCH'],
-  [20, 'GORGE'],
-  [32, 'SIREN'],
-  [49, 'FORD'],
-  [-10, 'DAM ROAD'],
+  [18, 'mark-weir'],
+  [30, 'mark-mill'],
+  [42, 'mark-church'],
+  [20, 'mark-gorge'],
+  [32, 'mark-siren'],
+  [49, 'mark-ford'],
+  [-10, 'mark-dam'],
 ];
-/** @param {number} x */
+/** @param {number} x the dictionary key of the mark at x */
 function markName(x) {
   const m = MARKS.find(([p]) => Math.abs(p - x) < 0.01);
-  return m ? m[1] : 'MARK';
+  return m ? m[1] : 'mark-any';
 }
 
 function lineStart() {
@@ -624,7 +619,7 @@ function linePause(value) {
   lineHeld.clear();
   linePointers.clear();
   reflectMotor();
-  $('line-pause').textContent = lineDone() ? 'Night over' : linePaused ? 'Resume' : 'Pause';
+  say($('line-pause'), lineDone() ? 'l-over' : linePaused ? 'l-resume' : 'l-pause');
   $as('line-pause', HTMLButtonElement).disabled = Boolean(lineDone());
 }
 const motorWanted = () => {
@@ -719,27 +714,25 @@ function lineAnswer(option) {
 function fmtSigned(value, digits) {
   return value.toFixed(digits).replace('-', '−');
 }
+/** @returns {[string, Record<string, string>]} the dictionary key of the goal and its values */
 function lineGoal() {
-  if (!ls || lineDone()) return 'The night is over.';
-  const name = markName(ls.target);
-  if (ls.drift > 0) return 'Motor stopped. Wait for the winding drum or catch arm to be ready.';
-  const church = ls.leg === 1;
-  if (ls.holdNeed > 0 && ls.held > 0)
-    return church
-      ? `The church bell is ringing and the sexton is cranking. Keep the motor off: ${ls.held.toFixed(1)} of ${ls.holdNeed.toFixed(0)} t.`
-      : `The ford bell is ringing. Keep the motor off: ${ls.held.toFixed(1)} of ${ls.holdNeed.toFixed(0)} t.`;
-  if (ls.holdNeed > 0 && !church)
-    return 'Bring the turn onto the ford bell and let it stand still. The arm is low: come in slowly.';
-  return `Bring the turn to the ${name.toLowerCase()} mark and let it stand still.`;
+  if (!ls || lineDone()) return ['goal-over', {}];
+  if (ls.drift > 0) return ['goal-drift', {}];
+  const church = ls.leg === 1,
+    held = { h: ls.held.toFixed(1), n: ls.holdNeed.toFixed(0) };
+  if (ls.holdNeed > 0 && ls.held > 0) return [church ? 'goal-church' : 'goal-ford-ring', held];
+  if (ls.holdNeed > 0 && !church) return ['goal-ford', {}];
+  return ['goal-mark', { mark: obs(`${markName(ls.target)}-low`) }];
 }
 function lineUpdate() {
   if (!ls) return;
   const leg = Math.min(ls.leg, 4),
     red = ls.charge < ls.redLine;
-  $('line-leg').textContent = lineDone() ? 'FIRST LIGHT' : LEG_NAMES[leg];
-  $('line-title').textContent = lineDone() ? 'The night is over' : 'The Flood Line';
-  const goal = lineGoal();
-  if ($('line-goal').textContent !== goal) $('line-goal').textContent = goal;
+  say($('line-leg'), lineDone() ? 'leg-dawn' : LEG_NAMES[leg]);
+  say($('line-title'), lineDone() ? 'l-title-over' : 'l-title');
+  const [goalKey, goalValues] = lineGoal();
+  say($('line-goal'), goalKey, goalValues);
+  const goal = $('line-goal').textContent ?? '';
   const call =
     ls.scene >= 0 || lineDone()
       ? ''
@@ -760,21 +753,16 @@ function lineUpdate() {
   $('l-speed').textContent = fmtSigned(ls.vRead, 3);
   $('l-remaining').textContent = fmtSigned(ls.remaining, 1);
   const m = ls.motor;
-  $('l-motor').textContent =
-    Math.abs(m) < 0.02 ? 'stopped' : `${Math.round(Math.abs(m) * 100)} % ${m > 0 ? 'down' : 'up'}`;
+  say($('l-motor'), Math.abs(m) < 0.02 ? 'motor-stop' : m > 0 ? 'motor-down' : 'motor-up', {
+    p: String(Math.round(Math.abs(m) * 100)),
+  });
   $('l-clock').textContent = ls.time.toFixed(0);
   $('l-red').textContent = ls.red.toFixed(0);
   $('l-lost').textContent = String(ls.fails);
   const banner = $('line-banner');
   banner.hidden = !ls.banner || ls.scene >= 0;
-  banner.textContent =
-    [
-      '',
-      'MARK HELD · THE BELL RINGS',
-      'TURN LOST · ADA WINDS A FRESH ONE',
-      'CELL DRY · KIT IS CRANKING',
-      'ARM STRUCK · THE MOTOR JAMMED',
-    ][ls.banner] || '';
+  if (ls.banner > 0) say(banner, `banner-${ls.banner}`);
+  else banner.textContent = '';
   banner.dataset.kind = ls.banner === 1 ? 'clear' : 'fail';
   window.lineView = {
     ...ls,
@@ -920,7 +908,7 @@ function lineDraw() {
     seg(tx, ptop - 6, tx, pbot, '#9fe0a8', 1.6);
     c.setLineDash([]);
     text(
-      `${markName(ls.target)} MARK`,
+      obs('mark-label').replace('{mark}', obs(markName(ls.target))),
       Math.min(Math.max(tx, left + 60), right - 60),
       ptop - 18,
       '#9fe0a8',
@@ -946,7 +934,7 @@ function lineDraw() {
   c.lineWidth = 2.4;
   c.stroke();
   text('φ / rad', left, pbot + 18, '#81e1f4');
-  text('energy density', left + 72, pbot + 18, '#f4b968');
+  text(obs('c-density'), left + 72, pbot + 18, '#f4b968');
   text(`x = ${fmtSigned(ls.x, 1)}`, right, pbot + 18, '#c6d3dd', 'right');
   // Lower panel: the whole line, its posts and marks; water past the water line once the spill has come.
   const ly = topH + (h - topH) * 0.48;
@@ -958,7 +946,7 @@ function lineDraw() {
   if (wet) {
     c.fillStyle = '#2a5d7a55';
     c.fillRect(X(38), ly - 26, X(52) - X(38), 52);
-    text('WATER LINE', X(45), ly + 40, '#8fc4dd', 'center');
+    text(obs('c-water'), X(45), ly + 40, '#8fc4dd', 'center');
   }
   for (let x = -52; x <= 52; x += 4) {
     const broken = cut && x > 22;
@@ -969,10 +957,10 @@ function lineDraw() {
     const active = Math.abs(p - ls.target) < 0.01 && !lineDone();
     if (!active && !(p === 18 || p === -10 || p === 20)) continue;
     seg(X(p), ly - 22, X(p), ly + 14, active ? '#9fe0a8' : '#6c8090', active ? 2.5 : 1);
-    if (active) text(name, X(p), ly + 28, '#9fe0a8', 'center');
+    if (active) text(obs(name), X(p), ly + 28, '#9fe0a8', 'center');
   }
-  text('← UP TO THE DAM', left, topH + 22, '#c6d3dd');
-  text('LOWFIELD →', right, topH + 22, '#c6d3dd', 'right');
+  text(obs('c-dam'), left, topH + 22, '#c6d3dd');
+  text(obs('c-lowfield'), right, topH + 22, '#c6d3dd', 'right');
   const px = X(ls.x);
   c.beginPath();
   c.arc(px, ly - 10, 8, 0, Math.PI * 2);
