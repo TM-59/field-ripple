@@ -719,7 +719,8 @@
   .line-top {
     position: absolute;
     left: 18px;
-    right: 18px;
+    /* Room for the corner gauge (web/celebrate.mjs gaugeBox: 86 px from the right edge), so it never covers the goal. */
+    right: 100px;
     top: 12px;
     pointer-events: none;
   }
