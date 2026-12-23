@@ -86,36 +86,36 @@
         <div><p class="eyebrow" data-i18n="ex-eyebrow">WHAT TO LOOK FOR</p><h2><span data-i18n="ex-h1">Faster motion.</span> <br><span data-i18n="ex-h2">A narrower field.</span></h2></div>
         <div><p><span data-i18n="ex-p1">The solid curve comes from the evolving field. The dashed curve is a stationary kink, centred on the same position. Try</span> <strong>0.9 c</strong><span data-i18n="ex-p1b">: the transition becomes much steeper.</span></p><p data-i18n="ex-p2">For a free kink, width = √(1 − v²) and E = 8 / √(1 − v²). With a force applied, the field also excites background waves; its total energy includes those waves.</p><p class="model-note" data-i18n="ex-model">Units are dimensionless, c = 1. Leapfrog: Δx = 0.1, Δt = 0.05. Observation stops at |x| ≥ 75 or t = 120, before boundary effects dominate. Concept art is an imagined setting; the plots are computed measurements.</p></div>
       </section>
-      <section id="collide" aria-labelledby="collide-title" data-i18n-fallback>
-        <div class="collide-heading"><p class="eyebrow">EXPERIMENT 02 / TWO SOLITONS</p><h2 id="collide-title">Collisions and breathers</h2>
-          <p>A kink and an antikink meet and pass straight through each other, coming out a little ahead. Slow them below the threshold and they never part: a breather. Every curve is the same C solver, drawn next to the exact solution.</p></div>
+      <section id="collide" aria-labelledby="collide-title">
+        <div class="collide-heading"><p class="eyebrow" data-i18n="k-eyebrow">EXPERIMENT 02 / TWO SOLITONS</p><h2 id="collide-title" data-i18n="k-title">Collisions and breathers</h2>
+          <p data-i18n="k-lead">A kink and an antikink meet and pass straight through each other, coming out a little ahead. Slow them below the threshold and they never part: a breather. Every curve is the same C solver, drawn next to the exact solution.</p></div>
         <div class="collide-grid">
           <div class="instrument collide-plots">
-            <div class="instrument-title"><h2>Field now</h2><span id="c-clock">t = 0.0</span></div>
+            <div class="instrument-title"><h2 data-i18n="k-now">Field now</h2><span id="c-clock">t = 0.0</span></div>
             <div id="collide-coach" class="coach" hidden role="status"><span class="coach-finger" aria-hidden="true">☝</span><p id="collide-coach-text" class="coach-text"></p><span id="collide-coach-count" class="coach-count"></span><button id="collide-coach-skip" class="coach-skip" type="button">Skip</button></div>
-            <div class="legend"><span class="cyan">— φ (solver)</span><span class="ghost">┄ exact formula</span><span class="amber">— energy density</span></div>
-            <canvas id="collide-plot" role="img" aria-label="The field phi in radians from x = -30 to 30: the solver as a solid line, the exact solution dashed, and the energy density below."></canvas>
-            <div class="instrument-title collide-map-title"><h2>Space-time map</h2><span>x across · t down</span></div>
+            <div class="legend"><span class="cyan" data-i18n="k-solver">— φ (solver)</span><span class="ghost" data-i18n="k-exact">┄ exact formula</span><span class="amber" data-i18n="k-density">— energy density</span></div>
+            <canvas id="collide-plot" role="img" aria-label="The field phi in radians from x = -30 to 30: the solver as a solid line, the exact solution dashed, and the energy density below." data-i18n-aria="k-plot"></canvas>
+            <div class="instrument-title collide-map-title"><h2 data-i18n="k-map">Space-time map</h2><span data-i18n="k-map-axes">x across · t down</span></div>
             <div class="legend"><span class="map-key"><i class="key-neg"></i>φ = −2π</span><span class="map-key"><i class="key-zero"></i>0</span><span class="map-key"><i class="key-pos"></i>φ = +2π</span></div>
-            <canvas id="collide-map" role="img" aria-label="Space-time map of phi: x from -30 to 30 across, time running down. Blue is phi near minus two pi, amber near plus two pi."></canvas>
+            <canvas id="collide-map" role="img" aria-label="Space-time map of phi: x from -30 to 30 across, time running down. Blue is phi near minus two pi, amber near plus two pi." data-i18n-aria="k-map-aria"></canvas>
           </div>
-          <aside class="controls collide-controls" aria-label="Collision controls">
-            <div class="instrument-title"><h2>Set the experiment</h2><span>c = 1</span></div>
-            <fieldset class="mode-switch" aria-label="What to run"><button type="button" data-collide-mode="0" class="active">Collide a pair</button><button type="button" data-collide-mode="1">Breather</button></fieldset>
+          <aside class="controls collide-controls" aria-label="Collision controls" data-i18n-aria="k-controls">
+            <div class="instrument-title"><h2 data-i18n="k-set">Set the experiment</h2><span>c = 1</span></div>
+            <fieldset class="mode-switch" aria-label="What to run" data-i18n-aria="k-what"><button type="button" data-collide-mode="0" class="active" data-i18n="k-pair">Collide a pair</button><button type="button" data-collide-mode="1" data-i18n="k-breather">Breather</button></fieldset>
             <label for="collide-param"><span id="collide-param-name">Speed of each, v</span> <output id="collide-param-label">0.50</output></label>
             <input id="collide-param" type="range" min="0.05" max="0.95" step="0.05" value="0.5">
-            <fieldset class="presets" id="collide-presets" aria-label="Presets"></fieldset>
-            <div class="transport"><button type="button" id="collide-run" class="primary">Run</button><button type="button" id="collide-reset">Reset</button></div>
-            <p class="hint" id="collide-note">Changing the slider starts a fresh run from the exact solution.</p>
+            <fieldset class="presets" id="collide-presets" aria-label="Presets" data-i18n-aria="k-presets"></fieldset>
+            <div class="transport"><button type="button" id="collide-run" class="primary">Run</button><button type="button" id="collide-reset" data-i18n="k-reset">Reset</button></div>
+            <p class="hint" id="collide-note" data-i18n="k-note">Changing the slider starts a fresh run from the exact solution.</p>
           </aside>
         </div>
-        <section class="readouts collide-readouts" aria-label="Collision measurements">
+        <section class="readouts collide-readouts" aria-label="Collision measurements" data-i18n-aria="k-readouts">
           <div><span id="c-a-name">SHIFT, MEASURED</span><output id="c-a">—</output><small id="c-a-theory">theory 2√(1−v²) ln(1/v) = 1.2006</small></div>
-          <div><span>ENERGY</span><output id="c-energy">0.000</output><small id="c-energy-theory">theory 16γ = 18.475</small></div>
-          <div><span>MOMENTUM</span><output id="c-momentum">0</output><small>theory 0 (symmetric)</small></div>
-          <div><span>LARGEST GAP TO EXACT</span><output id="c-gap">0.000</output><small>rad, whole grid so far</small></div>
+          <div><span data-i18n="k-energy">ENERGY</span><output id="c-energy">0.000</output><small id="c-energy-theory">theory 16γ = 18.475</small></div>
+          <div><span data-i18n="k-momentum">MOMENTUM</span><output id="c-momentum">0</output><small data-i18n="k-momentum-theory">theory 0 (symmetric)</small></div>
+          <div><span data-i18n="k-gap">LARGEST GAP TO EXACT</span><output id="c-gap">0.000</output><small data-i18n="k-gap-unit">rad, whole grid so far</small></div>
         </section>
-        <p class="model-note collide-note">Units are dimensionless, c = 1; grid Δx = 0.1, Δt = 0.05. The shift is fitted from the centres (|φ| = π) while they are at least 16 apart; ω from the zero crossings of φ(0, t). The gap to the exact formula is the grid's own error: about 0.1 rad at v = 0.5 and four times smaller on a grid twice as fine. See the theory handbook, page 6.</p>
+        <p class="model-note collide-note" data-i18n="k-model">Units are dimensionless, c = 1; grid Δx = 0.1, Δt = 0.05. The shift is fitted from the centres (|φ| = π) while they are at least 16 apart; ω from the zero crossings of φ(0, t). The gap to the exact formula is the grid's own error: about 0.1 rad at v = 0.5 and four times smaller on a grid twice as fine. See the theory handbook, page 6.</p>
       </section>
     </section>
     <p id="art-warning" hidden data-i18n="art-warning">Observatory illustration unavailable. All measurements and controls remain available.</p>

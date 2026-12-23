@@ -670,6 +670,30 @@ try {
     );
   }
 
+  // C5 (#82): the collisions panel in Japanese; formulas and the C numbers stay as they are.
+  const kja = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  track(kja);
+  await kja.goto(`${url}?lang=ja`);
+  await kja.waitForFunction(() => {
+    const button = document.getElementById('collide-open');
+    return button instanceof HTMLButtonElement && !button.disabled;
+  });
+  await kja.locator('#collide-open').click();
+  await kja.waitForFunction(() => window.collideView);
+  assert.equal(await kja.textContent('#collide-title'), '衝突とブリーザー');
+  assert.equal(await kja.getAttribute('#collide-title', 'lang'), 'ja');
+  assert.equal(await kja.textContent('#collide-run'), '走らせる');
+  assert.equal(await kja.textContent('#c-a-name'), 'ずれ(測定)');
+  assert.match((await kja.textContent('#c-a-theory')) ?? '', /^理論 2√\(1−v²\) ln\(1\/v\) = \d/);
+  assert.equal(await kja.textContent('#collide-param-name'), 'それぞれの速さ v');
+  await kja.locator('#lang').click();
+  assert.equal(await kja.textContent('#collide-run'), 'Run');
+  assert.equal(await kja.textContent('#collide-param-name'), 'Speed of each, v');
+  await kja.close();
+  checks.push(
+    'collisions in Japanese: titles, controls, readout names and theory lines; the switch returns to English',
+  );
+
   // Languages (#69, docs/i18n.md): ?lang=ja words the moved parts in Japanese, marks the rest English,
   // and the switch returns to English. Nothing is stored, so a plain address is English again.
   const ja = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -687,7 +711,8 @@ try {
   assert.equal(await ja.getAttribute('#welcome-title', 'lang'), 'ja');
   assert.equal(await ja.textContent('#start'), '自由観測');
   assert.equal(await ja.getAttribute('#observatory', 'lang'), null);
-  assert.equal(await ja.getAttribute('#collide', 'lang'), 'en');
+  // C5 (#82): the collisions panel is translated too, so it carries no English mark.
+  assert.equal(await ja.getAttribute('#collide', 'lang'), null);
   await ja.locator('#start').click();
   assert.equal(await ja.textContent('#state-label'), '一時停止中');
   assert.equal(await ja.textContent('#pause'), '再開');
