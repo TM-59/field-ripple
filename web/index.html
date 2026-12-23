@@ -23,7 +23,7 @@
           <p class="eyebrow">A PARTICLE MADE OF A FIELD · THE FLOOD LINE</p>
           <h2 id="welcome-title">One night. Five turns of the line.</h2>
           <p class="intro">The Turn Line is a mile of pendulums on a wire, the mechanical model of the sine-Gordon field. A full turn of the chain runs along it like a particle. Tonight the river is rising, and each turn you park on a mark rings that mark's bell.</p>
-          <div class="entry-buttons"><button type="button" id="line-start" class="primary" disabled>Start the night →</button><button type="button" id="start" disabled>Free observation</button><button type="button" id="collide-open" disabled>Collisions &amp; breathers</button></div>
+          <div class="entry-buttons"><button type="button" id="line-start" class="primary" disabled>Start the night →</button><button type="button" id="start" disabled>Free observation</button><button type="button" id="collide-open" disabled>Collisions &amp; breathers</button><button type="button" class="howto-open"><span aria-hidden="true">?</span> <span data-i18n="howto">How to play</span></button></div>
           <p id="load-status" role="status">Loading the field.</p>
           <p class="entry-caption">Background: original concept art of an imagined laboratory. The plots are computed measurements.</p>
         </section>
@@ -47,7 +47,7 @@
     <section id="observatory" hidden aria-labelledby="lab-title" data-i18n-fallback>
       <div class="lab-heading">
         <div><p class="eyebrow">EXPERIMENT 01 / SINE-GORDON</p><h1 id="lab-title">The travelling kink</h1><p>One field. Two vacua. A particle between them.</p></div>
-        <div class="lab-actions"><button type="button" id="back-line">← The flood line</button><div class="live-state"><span id="status-lamp"></span><span id="state-label" role="status">Paused</span></div></div>
+        <div class="lab-actions"><button type="button" id="back-line">← The flood line</button><button type="button" class="howto-open"><span aria-hidden="true">?</span> <span data-i18n="howto">How to play</span></button><div class="live-state"><span id="status-lamp"></span><span id="state-label" role="status">Paused</span></div></div>
       </div>
       <div class="workspace">
         <section class="instrument" aria-label="Field measurements">
@@ -91,6 +91,7 @@
         <div class="collide-grid">
           <div class="instrument collide-plots">
             <div class="instrument-title"><h2>Field now</h2><span id="c-clock">t = 0.0</span></div>
+            <div id="collide-coach" class="coach" hidden role="status"><span class="coach-finger" aria-hidden="true">☝</span><p id="collide-coach-text" class="coach-text"></p><span id="collide-coach-count" class="coach-count"></span><button id="collide-coach-skip" class="coach-skip" type="button">Skip</button></div>
             <div class="legend"><span class="cyan">— φ (solver)</span><span class="ghost">┄ exact formula</span><span class="amber">— energy density</span></div>
             <canvas id="collide-plot" role="img" aria-label="The field phi in radians from x = -30 to 30: the solver as a solid line, the exact solution dashed, and the energy density below."></canvas>
             <div class="instrument-title collide-map-title"><h2>Space-time map</h2><span>x across · t down</span></div>
@@ -119,6 +120,7 @@
     <p id="art-warning" hidden data-i18n-fallback>Observatory illustration unavailable. All measurements and controls remain available.</p>
     <noscript data-i18n-fallback>This observatory needs JavaScript and WebAssembly. The repository also provides a C terminal version.</noscript>
   </main>
+  <dialog id="howto" aria-labelledby="howto-title"><div class="howto-head"><h2 id="howto-title">How to play</h2><button type="button" id="howto-close">Close</button></div><p id="howto-lead" class="howto-lead"></p><div id="howto-list"></div></dialog>
   <footer><span data-i18n="foot-name">FIELD RIPPLE / A SCALAR FIELD EXPERIMENT</span><span data-i18n="foot-note">NO SAVES · NO EXTERNAL REQUESTS</span></footer>
   <script type="module" src="./app.mjs"></script>
 </body>
