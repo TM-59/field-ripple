@@ -1030,7 +1030,10 @@
     main {
       padding: 0;
     }
+    /* Back to the two columns even under 720 px wide (667x375): stacked, the side overflowed the
+       100svh line and the footer was drawn over the motor buttons (#84). */
     #line {
+      display: grid;
       grid-template-columns: minmax(0, 62vw) 1fr;
       gap: 10px;
       margin: 0;
