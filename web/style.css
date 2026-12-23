@@ -1263,3 +1263,44 @@
   border-left: 2px solid #ffe27a;
   padding-left: 10px;
 }
+/* The how-to-play page (#77): a dialog over the page; every word 14 px or more, every button 44 px. */
+#howto {
+  max-width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f1a24;
+  color: #e6edf2;
+}
+#howto::backdrop {
+  background: #000b;
+}
+.howto-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#howto .howto-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.howto-lead,
+.howto-lesson li {
+  font-size: 14px;
+  line-height: 1.5;
+}
+#howto .howto-lesson h3 {
+  margin: 14px 0 4px;
+  font-size: 16px;
+  color: var(--amber);
+}
+.howto-state {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.howto-state.read {
+  color: #9fe0a8;
+}
