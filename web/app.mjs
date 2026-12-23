@@ -1,7 +1,8 @@
 import { BgmPlayer, cue } from './bgm.mjs';
 import { initCollide } from './collide.mjs';
 import createField from './field.mjs';
-import { getLang, obs, onLang, setLang, startLang } from './i18n.mjs';
+import { fallback, getLang, obs, onLang, setLang, startLang } from './i18n.mjs';
+import { CALLS_JA, SCENES_JA, SPEAKERS_JA } from './story-ja.mjs';
 
 /** @param {string} id */
 const $ = (id) => {
@@ -421,6 +422,16 @@ const lineDone = () => ls && ls.leg >= 5;
  * @property {boolean} [heavy]
  * @property {string} [note]
  */
+/**
+ * The words of scene `s` in the page's language: the English original, or the Japanese of web/story-ja.mjs in
+ * the same shape (C3 #80). What the scene changes is the C night's, so only the words differ.
+ * @param {Scene} s
+ */
+function sceneWords(s) {
+  return getLang() === 'ja' ? { ...s, ...SCENES_JA[s.id] } : s;
+}
+/** @param {string} who */
+const speaker = (who) => (getLang() === 'ja' ? (SPEAKERS_JA[who] ?? who) : who);
 /** @type {Scene[]} */
 const SCENES = [
   {
@@ -572,6 +583,34 @@ const SCENES = [
     options: ['Start the night again'],
   },
 ];
+/**
+ * The scenes whose Japanese does not match the English one to one (C3 #80): a missing title, a different number
+ * of lines, ford lines, endings, answers or notes, a different speaker, or an empty line. Empty when all is translated.
+ * @type {string[]}
+ */
+const UNTRANSLATED = SCENES.flatMap((s) => {
+  const j = SCENES_JA[s.id];
+  if (!j) return [`${s.id}: no Japanese`];
+  /** @type {string[]} */
+  const gaps = [];
+  if (!j.title) gaps.push(`${s.id}: title`);
+  for (const part of /** @type {const} */ (['lines', 'fordLines'])) {
+    const en = s[part] ?? [],
+      jp = j[part] ?? [];
+    if (en.length !== jp.length) gaps.push(`${s.id}: ${part} ${jp.length}/${en.length}`);
+    en.forEach(([who], i) => {
+      if (jp[i]?.[0] !== who || !jp[i]?.[1]) gaps.push(`${s.id}: ${part}[${i}]`);
+    });
+  }
+  const ends = s.endings ?? [];
+  if (ends.length !== (j.endings ?? []).length) gaps.push(`${s.id}: endings`);
+  ends.forEach((e, i) => {
+    if (e.length !== j.endings?.[i]?.length) gaps.push(`${s.id}: endings[${i}]`);
+  });
+  if (s.options.length !== j.options.length) gaps.push(`${s.id}: options`);
+  if (Boolean(s.note) !== Boolean(j.note)) gaps.push(`${s.id}: note`);
+  return gaps;
+});
 const LEG_NAMES = [
   'LEG 1 / 5 · TO THE WEIR',
   'LEG 2 / 5 · TO THE BELL',
@@ -636,23 +675,26 @@ function reflectMotor() {
   for (const b of buttonsOf('[data-motor]'))
     b.setAttribute('aria-pressed', String(held.has(b.dataset.motor ?? '')));
 }
-function showScene() {
+/** @param {boolean} [redraw] draw the open scene again in the new language (nothing is logged twice) */
+function showScene(redraw = false) {
   const box = $('scene'),
     index = ls && mode === 'line' ? ls.scene : -1;
-  if (index === shownScene) return;
+  if (index === shownScene && !redraw) return;
+  const fresh = index !== shownScene;
   shownScene = index;
   if (index < 0 || !ls) {
     box.hidden = true;
     return;
   }
-  const s = SCENES[index];
+  const original = SCENES[index],
+    s = sceneWords(original);
   lineHeld.clear();
   linePointers.clear();
   reflectMotor();
   box.hidden = false;
   box.className = s.heavy ? 'heavy' : s.endings ? 'ending' : '';
   box.dataset.scene = s.id;
-  if (s.heavy)
+  if (s.heavy && fresh)
     heavyLog.push({
       id: s.id,
       banner: ls.banner,
@@ -660,6 +702,8 @@ function showScene() {
       bannerShown: !$('line-banner').hidden,
     });
   $('scene-title').textContent = s.title;
+  // C3 (#80): the scene names its own language (the rest of the night is still marked by #line until C4).
+  fallback(box, false);
   const text = $('scene-text');
   text.replaceChildren();
   const lines = s.endings
@@ -671,7 +715,7 @@ function showScene() {
     const p = document.createElement('p');
     if (who) {
       const b = document.createElement('b');
-      b.textContent = who;
+      b.textContent = speaker(who);
       p.append(b, ' ');
     } else p.className = 'narration';
     p.append(words);
@@ -752,7 +796,17 @@ function lineUpdate() {
           : ls.cue === 2
             ? 'Kit: “It’s on my mark. Let it go.”'
             : '';
-  if ($('line-call').textContent !== call) $('line-call').textContent = call;
+  const ja = getLang() === 'ja';
+  const callJa = !call
+    ? ''
+    : ls.cue === 1 && ls.count
+      ? CALLS_JA.brake
+      : ls.cue === 2 && ls.count
+        ? CALLS_JA.mark
+        : CALLS_JA.wire;
+  const callShown = ja ? callJa : call;
+  if ($('line-call').textContent !== callShown) $('line-call').textContent = callShown;
+  fallback($('line-call'), false);
   $('l-charge').textContent = ls.charge.toFixed(2);
   $('cell-row').dataset.red = String(red);
   $('cell-bar').style.width = `${Math.max(0, Math.min(100, (ls.charge / 0.8) * 100))}%`;
@@ -786,6 +840,7 @@ function lineUpdate() {
     sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
     goalText: goal,
     callText: call,
+    untranslated: UNTRANSLATED,
   };
 }
 /** @param {number} seconds */
@@ -1057,6 +1112,8 @@ onLang((lang) => {
   langButton.lang = lang === 'en' ? 'ja' : 'en';
   langButton.setAttribute('aria-label', obs('lang-label'));
   setMuted(muted);
+  // C3 (#80): an open scene is drawn again in the new language; its choice still waits for a press.
+  if (ls && ls.scene >= 0 && mode === 'line') showScene(true);
 });
 langButton.onclick = () => setLang(getLang() === 'en' ? 'ja' : 'en');
 setLang(startLang());
