@@ -1,7 +1,7 @@
 import { BgmPlayer, cue } from './bgm.mjs';
 import { initCollide } from './collide.mjs';
 import createField from './field.mjs';
-import { getLang, obs, onLang, setLang, startLang } from './i18n.mjs';
+import { getLang, obs, onLang, say, setLang, startLang } from './i18n.mjs';
 
 /** @param {string} id */
 const $ = (id) => {
@@ -235,12 +235,12 @@ function update() {
   $as('width', HTMLOutputElement).value = state.width.toFixed(3);
   $as('position-label', HTMLOutputElement).value = `x = ${state.position.toFixed(2)}`;
   $('position-marker').style.left = `${50 + (state.position / 150) * 100}%`;
-  $('force-label').textContent = force
-    ? `${force > 0 ? 'pushing right' : 'pushing left'} · ε = ${(-0.05 * force).toFixed(2)}`
-    : 'coasting · ε = 0';
-  const stateLabel = stopped ? 'Complete' : paused ? 'Paused' : 'Observing';
-  if ($('state-label').textContent !== stateLabel) $('state-label').textContent = stateLabel;
-  $('pause').textContent = paused ? 'Resume' : 'Pause';
+  // C1 (#78): the words come from the dictionary; ε and every number stay the C values.
+  say($('force-label'), force ? (force > 0 ? 'o-push-r' : 'o-push-l') : 'o-coast', {
+    e: (-0.05 * force).toFixed(2),
+  });
+  say($('state-label'), stopped ? 'o-complete' : paused ? 'o-paused' : 'o-observing');
+  say($('pause'), paused ? 'o-resume' : 'o-pause');
   $as('pause', HTMLButtonElement).disabled = stopped;
   $as('left', HTMLButtonElement).disabled = stopped;
   $as('right', HTMLButtonElement).disabled = stopped;
@@ -1124,10 +1124,12 @@ try {
   $as('collide-open', HTMLButtonElement).disabled = false;
   field._lw_reset();
   ls = lineRead();
-  $('load-status').textContent = 'Ready · keyboard and touch controls';
+  $('load-status').dataset.i18n = 'w-ready';
+  say($('load-status'), 'w-ready');
   requestAnimationFrame(frame);
 } catch {
-  $('load-status').textContent = 'Could not load the field. Reload this page to try again.';
+  $('load-status').dataset.i18n = 'w-failed';
+  say($('load-status'), 'w-failed');
   $('start').textContent = 'Field unavailable';
   $('line-start').textContent = 'Field unavailable';
 }
