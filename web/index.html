@@ -16,7 +16,7 @@
   <main>
     <section id="line" aria-labelledby="line-title" data-i18n-fallback>
       <div class="line-stage">
-        <canvas id="line-plot" role="img" aria-label="The Flood Line. Top: the field around the turn, phi in radians and energy density. Bottom: the whole line with its marks, the next mark in green and the turn as a cyan dot."></canvas>
+        <canvas id="line-plot" role="img" aria-label="The Flood Line. Top: the field around the turn, phi in radians and energy density. Bottom: the whole line with its marks, the next mark in green and the turn as a cyan dot." data-i18n-aria="l-plot"></canvas>
         <div class="line-top"><p id="line-leg" class="eyebrow">LEG 1 / 5</p><h1 id="line-title">The Flood Line</h1><p id="line-goal" role="status">Bring the turn to the weir mark.</p><p id="line-call" aria-live="polite"></p></div>
         <span id="line-banner" hidden></span>
         <section id="welcome" aria-labelledby="welcome-title">
@@ -30,18 +30,18 @@
         <section id="scene" hidden aria-labelledby="scene-title" aria-live="polite"><h2 id="scene-title">Scene</h2><div id="scene-text"></div><div id="scene-options"></div></section>
       </div>
       <div class="line-side">
-        <fieldset class="line-controls" aria-label="Winding motor"><button type="button" data-motor="up" class="hold" aria-label="Hold to run the motor up the valley">← <span>Up the valley</span></button><button type="button" data-motor="down" class="hold" aria-label="Hold to run the motor down the valley">→ <span>Down the valley</span></button></fieldset>
+        <fieldset class="line-controls" aria-label="Winding motor" data-i18n-aria="l-motor-set"><button type="button" data-motor="up" class="hold" aria-label="Hold to run the motor up the valley" data-i18n-aria="l-up-aria">← <span data-i18n="l-up">Up the valley</span></button><button type="button" data-motor="down" class="hold" aria-label="Hold to run the motor down the valley" data-i18n-aria="l-down-aria">→ <span data-i18n="l-down">Down the valley</span></button></fieldset>
         <dl class="line-data">
-          <div id="cell-row" data-red="false"><dt>Cell</dt><dd id="l-charge">0.10</dd><i class="cell-gauge"><i id="cell-bar"></i><i id="cell-red"></i></i></div>
-          <div><dt>Speed, read <small>c</small></dt><dd id="l-speed">0.000</dd></div>
-          <div><dt>To the mark</dt><dd id="l-remaining">0.0</dd></div>
-          <div><dt>Motor</dt><dd id="l-motor">stopped</dd></div>
-          <div><dt>Night clock <small>t</small></dt><dd id="l-clock">0</dd></div>
-          <div><dt>In the red <small>t</small></dt><dd id="l-red">0</dd></div>
-          <div><dt>Failures</dt><dd id="l-lost">0</dd></div>
+          <div id="cell-row" data-red="false"><dt data-i18n="l-cell">Cell</dt><dd id="l-charge">0.10</dd><i class="cell-gauge"><i id="cell-bar"></i><i id="cell-red"></i></i></div>
+          <div><dt><span data-i18n="l-speed">Speed, read</span> <small>c</small></dt><dd id="l-speed">0.000</dd></div>
+          <div><dt data-i18n="l-remaining">To the mark</dt><dd id="l-remaining">0.0</dd></div>
+          <div><dt data-i18n="l-motor">Motor</dt><dd id="l-motor">stopped</dd></div>
+          <div><dt><span data-i18n="l-clock">Night clock</span> <small>t</small></dt><dd id="l-clock">0</dd></div>
+          <div><dt><span data-i18n="l-red">In the red</span> <small>t</small></dt><dd id="l-red">0</dd></div>
+          <div><dt data-i18n="l-lost">Failures</dt><dd id="l-lost">0</dd></div>
         </dl>
-        <div class="line-transport"><button type="button" id="line-pause">Pause</button><button type="button" id="line-restart">Restart the night</button><button type="button" id="line-leave">Leave</button></div>
-        <p class="line-help">Hold ← / → (or A / D). Space pauses. Units: c = 1; the solver is the same C as the observatory.</p>
+        <div class="line-transport"><button type="button" id="line-pause">Pause</button><button type="button" id="line-restart" data-i18n="l-restart">Restart the night</button><button type="button" id="line-leave" data-i18n="l-leave">Leave</button></div>
+        <p class="line-help" data-i18n="l-help">Hold ← / → (or A / D). Space pauses. Units: c = 1; the solver is the same C as the observatory.</p>
       </div>
     </section>
     <section id="observatory" hidden aria-labelledby="lab-title">
