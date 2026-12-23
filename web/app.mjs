@@ -670,7 +670,7 @@ function showScene() {
       bannerShown: !$('line-banner').hidden,
     });
   $('scene-title').textContent = s.title;
-  $('scene-result')?.remove();
+  document.getElementById('scene-result')?.remove();
   const result = legResult(s);
   if (result) $('scene-title').after(result);
   const text = $('scene-text');
@@ -851,8 +851,8 @@ function lineUpdate() {
     sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
     goalText: goal,
     callText: call,
-    resultKind: $('scene-result')?.className ?? null,
-    resultText: $('scene-result')?.textContent ?? '',
+    resultKind: document.getElementById('scene-result')?.className ?? null,
+    resultText: document.getElementById('scene-result')?.textContent ?? '',
     burstLeg: performance.now() / 1000 - burstAt <= BURST_SECONDS ? burstLeg : 0,
     gauge: gaugeAt,
   };
