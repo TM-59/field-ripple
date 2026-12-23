@@ -239,7 +239,12 @@ try {
       quiet = [];
     let held = null,
       heavyOpen = null,
-      legShot = false;
+      legShot = false,
+      gaugeSeen = false;
+    /** @type {Record<string, [string | null, string]>} the result card each scene opened with */
+    const results = {};
+    /** @type {number[]} legs whose mark-held burst ran over the line */
+    const bursts = [];
     const deadline = Date.now() + 170000;
     for (;;) {
       assert(Date.now() < deadline, 'night did not finish');
@@ -249,7 +254,10 @@ try {
           await p.keyboard.up(held);
           held = null;
         }
-        if (seen.at(-1) !== v.scene) seen.push(v.scene);
+        if (seen.at(-1) !== v.scene) {
+          seen.push(v.scene);
+          results[v.scene] = [v.resultKind, v.resultText];
+        }
         if (['spill', 'ford', 'cut'].includes(v.scene)) {
           assert(!v.bannerShown, `banner over ${v.scene}`);
           heavyOpen = v.scene;
@@ -279,6 +287,11 @@ try {
           () => document.getElementById('l-lost')?.textContent === String(window.lineView?.fails),
         ),
       );
+      if (v.gauge) gaugeSeen = true;
+      if (v.burstLeg && !bursts.includes(v.burstLeg)) {
+        bursts.push(v.burstLeg);
+        if (shots && v.burstLeg === 1) await shot(p, 'line-held');
+      }
       if (v.leg === 3 && ford === 0) {
         assert.equal(v.target, 49);
         assert.match(
@@ -313,19 +326,41 @@ try {
     }
     const v = await line(p);
     await p.close();
-    return { seen, quiet, ending: v.sceneText ?? '', fails: v.fails, time: v.time };
+    return {
+      seen,
+      quiet,
+      results,
+      bursts,
+      gaugeSeen,
+      ending: v.sceneText ?? '',
+      fails: v.fails,
+      time: v.time,
+    };
   }
   const nightA = await night(1, 0, true),
     nightB = await night(0, 1, true);
   for (const n of [nightA, nightB]) {
     assert.deepEqual(n.seen, ['hut', 'stones', 'bell', 'spill', 'ford', 'cut', 'dawn']);
     assert.deepEqual(n.quiet, ['spill', 'ford', 'cut']);
+    // The success layer (#70-#72): result cards on the leg ends, one plain line on the heavy ones, the
+    // burst only after an ordinary held mark (the bell's answer opens the spill at once), the corner gauge.
+    const r = n.results;
+    assert.equal(r.hut[0], null);
+    assert.equal(r.spill[0], null);
+    assert(r.stones[0] === 'cleared' && /1 \/ 5/.test(r.stones[1]), `stones card ${r.stones}`);
+    assert(r.bell[0] === 'cleared' && /2 \/ 5/.test(r.bell[1]), `bell card ${r.bell}`);
+    assert(r.ford[0] === 'quiet' && /3 \/ 5/.test(r.ford[1]), `ford card ${r.ford}`);
+    assert(r.cut[0] === 'quiet' && /4 \/ 5/.test(r.cut[1]), `cut card ${r.cut}`);
+    assert(r.dawn[0] === 'dawn' && /Night clock/.test(r.dawn[1]), `dawn card ${r.dawn}`);
+    assert.deepEqual(n.bursts, [1]);
+    assert(n.gaugeSeen, 'no corner gauge while a leg ran');
   }
   assert(
     /heard a bell where no bell should be/.test(nightA.ending) && /never rang/.test(nightB.ending),
   );
   checks.push(
     `flood line: two nights with real keys (church + ford bell, ${nightA.time.toFixed(0)} t, ${nightA.fails} failures; mill + siren, ${nightB.time.toFixed(0)} t, ${nightB.fails} failures); 7 scenes in order, both endings, heavy scenes with no banner`,
+    'flood line: result cards on the 5 leg ends (held 1-2, a plain line on the heavy 3-4, first light with the clock), the burst after leg 1 only, the corner gauge while a leg runs',
   );
 
   // Phone, upright and sideways: touch only. Words 14 CSS px or more, targets 44 px or more, the plot over half the screen.
