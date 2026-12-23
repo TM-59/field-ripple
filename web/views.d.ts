@@ -15,6 +15,14 @@ interface FieldView {
   force: number;
   artLoaded: boolean;
   held: string[];
+  coach: CoachView;
+}
+
+/** What a walk-through card shows (web/coach.mjs view()). */
+interface CoachView {
+  lesson: string | null;
+  step: number;
+  seen: string[];
 }
 
 /** The C values of "The Flood Line" (enum order of src/line.h, read by name in web/app.mjs). */
@@ -72,6 +80,7 @@ interface LineView extends Omit<LineState, 'scene'> {
   sceneText: string | null;
   goalText: string;
   callText: string;
+  coach: CoachView;
 }
 
 /** The C values of the collision lab (src/pair_web.c), by name. */

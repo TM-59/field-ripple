@@ -1,4 +1,5 @@
 import { BgmPlayer, cue } from './bgm.mjs';
+import { createCoach } from './coach.mjs';
 import { initCollide } from './collide.mjs';
 import createField from './field.mjs';
 import { getLang, obs, onLang, setLang, startLang } from './i18n.mjs';
@@ -63,6 +64,29 @@ let paused = true,
   mode = 'entry';
 let lastFrame = 0,
   accumulator = 0;
+// The first-time walk-throughs (web/coach.mjs, docs/tutorial.md): one card in free observation, one on the
+// night. A step counts what you did since the lesson began; the coach never presses anything.
+const freeCoach = createCoach('free-coach'),
+  nightCoach = createCoach('coach');
+const freeDid = { preset: false, pause: false, reset: false, right: false, left: false };
+const nightDid = { down: false, coast: false, brake: false };
+const FREE_STEPS = [
+  { target: '[data-speed="0.6"]', key: 'co-free-preset', done: () => freeDid.preset },
+  { target: '#pause', key: 'co-free-pause', done: () => freeDid.pause },
+  { target: '#reset', key: 'co-free-reset', done: () => freeDid.reset },
+  { target: '#right', key: 'co-free-right', done: () => freeDid.right },
+  { target: '#left', key: 'co-free-left', done: () => freeDid.left },
+];
+const NIGHT_STEPS = [
+  { target: '[data-motor=down]', key: 'co-night-down', done: () => nightDid.down },
+  { target: '[data-motor=down]', key: 'co-night-coast', done: () => nightDid.coast },
+  { target: '[data-motor=up]', key: 'co-night-brake', done: () => nightDid.brake },
+  { target: '#line-plot', key: 'co-night-park', done: () => Boolean(ls && ls.leg >= 1) },
+];
+/** Scene hints already shown in this tab: closing the first scene, the first choice (#75). */
+const sceneHints = new Set();
+$('free-coach-skip').addEventListener('click', () => freeCoach.skip());
+$('coach-skip').addEventListener('click', () => nightCoach.skip());
 const canvas = $as('field-plot', HTMLCanvasElement),
   ctx = context2d(canvas);
 const pi = Math.PI;
@@ -101,6 +125,7 @@ function reset() {
 function start() {
   started = true;
   mode = 'free';
+  freeCoach.teach('free', FREE_STEPS);
   $('line').hidden = true;
   $('observatory').hidden = false;
   reset();
@@ -257,6 +282,7 @@ function update() {
     force,
     artLoaded,
     held: [...keys, ...pointers.values()],
+    coach: freeCoach.view(),
   };
   if (started && mode === 'free') plot();
 }
@@ -274,12 +300,16 @@ function frame(now) {
     accumulator += seconds * 5;
     const steps = Math.min(Math.floor(accumulator / 0.05), 10);
     force = direction();
+    if (force > 0) freeDid.right = true;
+    if (force < 0) freeDid.left = true;
     if (steps) {
       field._fr_step(force, steps);
       accumulator -= steps * 0.05;
     }
   }
   update();
+  freeCoach.tick(now, mode !== 'free');
+  nightCoach.tick(now, mode !== 'line' || !ls || ls.scene >= 0 || Boolean(lineDone()));
   musicFrame();
   requestAnimationFrame(frame);
 }
@@ -341,13 +371,22 @@ $('collide-open').addEventListener('click', () => {
   $('collide-run').focus({ preventScroll: true });
 });
 $('line-start').addEventListener('click', () => lineStart());
-$('pause').addEventListener('click', () => setPaused(!paused));
-$('reset').addEventListener('click', reset);
+$('pause').addEventListener('click', () => {
+  freeDid.pause = true;
+  setPaused(!paused);
+});
+$('reset').addEventListener('click', () => {
+  freeDid.reset = true;
+  reset();
+});
 $('speed').addEventListener('input', () =>
   selectSpeed(Number($as('speed', HTMLInputElement).value)),
 );
 for (const button of buttonsOf('[data-speed]'))
-  button.addEventListener('click', () => selectSpeed(Number(button.dataset.speed)));
+  button.addEventListener('click', () => {
+    freeDid.preset = freeDid.preset || Number(button.dataset.speed) > 0;
+    selectSpeed(Number(button.dataset.speed));
+  });
 // ------------------------------------------------------------------ The Flood Line (src/line.c)
 // Every number of the night comes from C through _lw_value; only the words and the drawing live here.
 const lineCanvas = $as('line-plot', HTMLCanvasElement),
@@ -597,6 +636,7 @@ function markName(x) {
 
 function lineStart() {
   mode = 'line';
+  nightCoach.teach('night', NIGHT_STEPS);
   $('welcome').hidden = true;
   $('observatory').hidden = true;
   $('line').hidden = false;
@@ -681,6 +721,19 @@ function showScene() {
     const p = document.createElement('p');
     p.className = 'note';
     p.textContent = s.note;
+    text.append(p);
+  }
+  const hint = !sceneHints.has('close')
+    ? 'close'
+    : s.options.length > 1 && !sceneHints.has('choice')
+      ? 'choice'
+      : '';
+  if (hint) {
+    sceneHints.add(hint);
+    const p = document.createElement('p');
+    p.className = 'scene-hint';
+    p.lang = getLang();
+    p.textContent = obs(`tell-${hint}`);
     text.append(p);
   }
   const options = $('scene-options');
@@ -786,6 +839,7 @@ function lineUpdate() {
     sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
     goalText: goal,
     callText: call,
+    coach: nightCoach.view(),
   };
 }
 /** @param {number} seconds */
@@ -800,6 +854,7 @@ function lineFrame(seconds) {
       core()._lw_command(motorWanted());
       core()._lw_tick(frames);
       ls = lineRead();
+      lineLearn(performance.now());
     }
     if (ls.scene >= 0) {
       showScene();
@@ -808,6 +863,23 @@ function lineFrame(seconds) {
   }
   lineUpdate();
   lineDraw();
+}
+/**
+ * What the night lesson counts (the motor wound up, let go while the turn coasts, the brake) and the short
+ * notes the first time something new shows up (#75): all read from the C values, nothing is changed.
+ * @param {number} now milliseconds
+ */
+function lineLearn(now) {
+  if (!ls) return;
+  if (ls.motor > 0.3) nightDid.down = true;
+  if (nightDid.down && Math.abs(ls.motor) < 0.02 && Math.abs(ls.v) > 0.02) nightDid.coast = true;
+  if (ls.motor < -0.3) nightDid.brake = true;
+  if (ls.banner === 2) nightCoach.tellOnce('tell-lost', now);
+  else if (ls.banner === 3) nightCoach.tellOnce('tell-dry', now);
+  else if (ls.banner === 4) nightCoach.tellOnce('tell-knock', now);
+  else if (ls.leak > 0) nightCoach.tellOnce('tell-leak', now);
+  else if (ls.leg >= 1 && ls.charge < ls.redLine) nightCoach.tellOnce('tell-red', now);
+  else if (ls.leg >= 1 && ls.wobble > 0.1) nightCoach.tellOnce('tell-wobble', now);
 }
 /**
  * @param {KeyboardEvent} e
