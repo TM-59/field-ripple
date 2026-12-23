@@ -830,9 +830,19 @@
     margin: 0 0 10px;
     max-width: 640px;
   }
+  /* C4 (#81): the speaker is a small coloured tag above the line, so the reading order is
+     speaker → words → narration (italic) → note (a rule on the left) → answers, in both languages. */
   #scene-text b {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 1px 8px;
+    border: 1px solid #3f6f82;
+    border-radius: 4px;
+    background: #12303c;
     color: var(--cyan);
+    font-size: 14px;
     font-weight: 650;
+    letter-spacing: 0.04em;
   }
   #scene-text .narration {
     font-style: italic;
@@ -865,6 +875,8 @@
   }
   #scene.heavy b {
     color: #c9d2d9;
+    background: #ffffff10;
+    border-color: #4b5c69;
   }
   #scene.heavy #scene-options button.primary {
     background: #2a3640;
