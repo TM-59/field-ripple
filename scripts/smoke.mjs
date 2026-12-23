@@ -641,7 +641,39 @@ try {
   assert.equal(await ja.textContent('.edition'), '01 / 場の観測所');
   assert.equal(await ja.getAttribute('#mute', 'aria-label'), '音楽を消す');
   assert.equal(await ja.getAttribute('#line', 'lang'), 'en');
+  // C1 (#78): the entry card and free observation are Japanese and name their own language; the collisions
+  // panel waits for C5 and stays English.
+  assert.equal(await ja.textContent('#welcome-title'), '一夜。線の上の 5 つの turn。');
+  assert.equal(await ja.getAttribute('#welcome-title', 'lang'), 'ja');
+  assert.equal(await ja.textContent('#start'), '自由観測');
+  assert.equal(await ja.getAttribute('#observatory', 'lang'), null);
+  assert.equal(await ja.getAttribute('#collide', 'lang'), 'en');
+  await ja.locator('#start').click();
+  assert.equal(await ja.textContent('#state-label'), '一時停止中');
+  assert.equal(await ja.textContent('#pause'), '再開');
+  assert.equal(await ja.textContent('#force-label'), '惰性 · ε = 0');
+  assert.equal(await ja.getAttribute('#left', 'aria-label'), '左へ押す');
+  await ja.locator('#back-line').click();
+  // C2 (#79): the night's HUD and controls; the scenes wait for C3 and stay English.
+  await ja.locator('#line-start').click();
+  // The first mark is set when the hut scene is answered (src/line.c start_leg).
+  await ja.locator('#scene-options button').first().click();
+  assert.equal(await ja.textContent('#line-leg'), '区間 1 / 5 · 堰へ');
+  assert.equal(await ja.getAttribute('#line-leg', 'lang'), 'ja');
+  assert.equal(await ja.textContent('#line-goal'), 'turn を堰の印まで運び、止める。');
+  assert.equal(await ja.textContent('#l-motor'), '停止');
+  assert.equal(await ja.textContent('[data-motor=down] span'), '谷を下る');
+  assert.equal(await ja.textContent('#line-restart'), '夜をやり直す');
   await ja.locator('#lang').click();
+  assert.equal(await ja.textContent('#line-leg'), 'LEG 1 / 5 · TO THE WEIR');
+  assert.equal(
+    await ja.textContent('#line-goal'),
+    'Bring the turn to the weir mark and let it stand still.',
+  );
+  assert.equal(await ja.textContent('#l-motor'), 'stopped');
+  await ja.locator('#line-leave').click();
+  assert.equal(await ja.textContent('#welcome-title'), 'One night. Five turns of the line.');
+  assert.equal(await ja.textContent('#state-label'), 'Paused');
   assert.equal(await ja.getAttribute('html', 'lang'), 'en');
   assert.equal(await ja.textContent('.edition'), '01 / FIELD OBSERVATORY');
   assert.equal(await ja.getAttribute('#line', 'lang'), null);
@@ -654,7 +686,7 @@ try {
   assert.equal(await ja.getAttribute('html', 'lang'), 'en');
   await ja.close();
   checks.push(
-    'languages: ?lang=ja words the masthead and footer, untranslated panels are lang="en", the switch returns to English, nothing is stored',
+    'languages: ?lang=ja words the masthead, footer, entry card and free observation (C1), the night HUD and controls (C2), untranslated panels are lang="en", the switch returns to English, nothing is stored',
   );
 
   const fallback = await browser.newPage({ viewport: { width: 1280, height: 900 } });
