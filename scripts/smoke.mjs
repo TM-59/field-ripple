@@ -593,7 +593,22 @@ try {
   assert.equal(await ja.textContent('.edition'), '01 / 場の観測所');
   assert.equal(await ja.getAttribute('#mute', 'aria-label'), '音楽を消す');
   assert.equal(await ja.getAttribute('#line', 'lang'), 'en');
+  // C1 (#78): the entry card and free observation are Japanese and name their own language; the collisions
+  // panel waits for C5 and stays English.
+  assert.equal(await ja.textContent('#welcome-title'), '一夜。線の上の 5 つの turn。');
+  assert.equal(await ja.getAttribute('#welcome-title', 'lang'), 'ja');
+  assert.equal(await ja.textContent('#start'), '自由観測');
+  assert.equal(await ja.getAttribute('#observatory', 'lang'), null);
+  assert.equal(await ja.getAttribute('#collide', 'lang'), 'en');
+  await ja.locator('#start').click();
+  assert.equal(await ja.textContent('#state-label'), '一時停止中');
+  assert.equal(await ja.textContent('#pause'), '再開');
+  assert.equal(await ja.textContent('#force-label'), '惰性 · ε = 0');
+  assert.equal(await ja.getAttribute('#left', 'aria-label'), '左へ押す');
+  await ja.locator('#back-line').click();
   await ja.locator('#lang').click();
+  assert.equal(await ja.textContent('#welcome-title'), 'One night. Five turns of the line.');
+  assert.equal(await ja.textContent('#state-label'), 'Paused');
   assert.equal(await ja.getAttribute('html', 'lang'), 'en');
   assert.equal(await ja.textContent('.edition'), '01 / FIELD OBSERVATORY');
   assert.equal(await ja.getAttribute('#line', 'lang'), null);
@@ -606,7 +621,7 @@ try {
   assert.equal(await ja.getAttribute('html', 'lang'), 'en');
   await ja.close();
   checks.push(
-    'languages: ?lang=ja words the masthead and footer, untranslated panels are lang="en", the switch returns to English, nothing is stored',
+    'languages: ?lang=ja words the masthead, footer, entry card and free observation (C1), untranslated panels are lang="en", the switch returns to English, nothing is stored',
   );
 
   const fallback = await browser.newPage({ viewport: { width: 1280, height: 900 } });
