@@ -80,6 +80,8 @@ interface LineView extends Omit<LineState, 'scene'> {
   sceneText: string | null;
   goalText: string;
   callText: string;
+  /** scenes whose Japanese does not match the English one to one (empty: all translated) */
+  untranslated: string[];
   coach: CoachView;
   /** class of the result card on the open scene (cleared, dawn, quiet), or null */
   resultKind: string | null;
