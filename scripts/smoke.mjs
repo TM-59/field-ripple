@@ -129,7 +129,8 @@ try {
     assert(Math.abs(s.position - speed * s.time) < 0.1);
     const frozen = await inspect(page);
     await page.waitForTimeout(180);
-    assert.deepEqual(await inspect(page), frozen);
+    // The walk-through card may move on while the field is paused; the measured state must not.
+    assert.deepEqual({ ...(await inspect(page)), coach: null }, { ...frozen, coach: null });
     await shot(page, speed === 0.6 ? 'coasting' : 'contracted');
   }
   checks.push('0.6c and 0.9c: Lorentz width, 8γ energy, x≈vt; pause freezes state');
