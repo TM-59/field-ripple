@@ -1,7 +1,11 @@
 import { BgmPlayer, cue } from './bgm.mjs';
+import { BURST_SECONDS, drawBurst, drawFrame, drawGauge, gaugeBox } from './celebrate.mjs';
+import { createCoach } from './coach.mjs';
 import { initCollide } from './collide.mjs';
 import createField from './field.mjs';
-import { getLang, obs, onLang, setLang, startLang } from './i18n.mjs';
+import { startHowTo } from './howto.mjs';
+import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.mjs';
+import { CALLS_JA, SCENES_JA, SPEAKERS_JA } from './story-ja.mjs';
 
 /** @param {string} id */
 const $ = (id) => {
@@ -63,6 +67,45 @@ let paused = true,
   mode = 'entry';
 let lastFrame = 0,
   accumulator = 0;
+// The first-time walk-throughs (web/coach.mjs, docs/tutorial.md): one card in free observation, one on the
+// night. A step counts what you did since the lesson began; the coach never presses anything.
+const freeCoach = createCoach('free-coach'),
+  nightCoach = createCoach('coach'),
+  collideCoach = createCoach('collide-coach');
+const freeDid = { preset: false, pause: false, reset: false, right: false, left: false };
+const nightDid = { down: false, coast: false, brake: false };
+const collideDid = { run: false, preset: false, breather: false, breatherRun: false };
+const FREE_STEPS = [
+  { target: '[data-speed="0.6"]', key: 'co-free-preset', done: () => freeDid.preset },
+  { target: '#pause', key: 'co-free-pause', done: () => freeDid.pause },
+  { target: '#reset', key: 'co-free-reset', done: () => freeDid.reset },
+  { target: '#right', key: 'co-free-right', done: () => freeDid.right },
+  { target: '#left', key: 'co-free-left', done: () => freeDid.left },
+];
+const NIGHT_STEPS = [
+  { target: '[data-motor=down]', key: 'co-night-down', done: () => nightDid.down },
+  { target: '[data-motor=down]', key: 'co-night-coast', done: () => nightDid.coast },
+  { target: '[data-motor=up]', key: 'co-night-brake', done: () => nightDid.brake },
+  { target: '#line-plot', key: 'co-night-park', done: () => Boolean(ls && ls.leg >= 1) },
+];
+// B4 (#76): the collisions panel, read from window.collideView (the C values of src/pair_web.c).
+const COLLIDE_STEPS = [
+  { target: '#collide-run', key: 'co-k-run', done: () => collideDid.run },
+  { target: '#collide-presets', key: 'co-k-preset', done: () => collideDid.preset },
+  { target: '[data-collide-mode="1"]', key: 'co-k-breather', done: () => collideDid.breather },
+  { target: '#c-gap', key: 'co-k-gap', done: () => collideDid.breatherRun },
+];
+/** Scene hints already shown in this tab: closing the first scene, the first choice (#75). */
+const sceneHints = new Set();
+$('free-coach-skip').addEventListener('click', () => freeCoach.skip());
+$('coach-skip').addEventListener('click', () => nightCoach.skip());
+$('collide-coach-skip').addEventListener('click', () => collideCoach.skip());
+// B5 (#77): the how-to-play page lists every walk-through; "Practise again" only forgets it was read.
+startHowTo([
+  ['free', freeCoach, FREE_STEPS.map((s) => s.key)],
+  ['night', nightCoach, NIGHT_STEPS.map((s) => s.key)],
+  ['collide', collideCoach, COLLIDE_STEPS.map((s) => s.key)],
+]);
 const canvas = $as('field-plot', HTMLCanvasElement),
   ctx = context2d(canvas);
 const pi = Math.PI;
@@ -101,6 +144,16 @@ function reset() {
 function start() {
   started = true;
   mode = 'free';
+  // A practised lesson starts again from nothing done (the latches only count what happens in the lesson).
+  if (!freeCoach.wasRead('free'))
+    Object.assign(freeDid, {
+      preset: false,
+      pause: false,
+      reset: false,
+      right: false,
+      left: false,
+    });
+  freeCoach.teach('free', FREE_STEPS);
   $('line').hidden = true;
   $('observatory').hidden = false;
   reset();
@@ -235,12 +288,12 @@ function update() {
   $as('width', HTMLOutputElement).value = state.width.toFixed(3);
   $as('position-label', HTMLOutputElement).value = `x = ${state.position.toFixed(2)}`;
   $('position-marker').style.left = `${50 + (state.position / 150) * 100}%`;
-  $('force-label').textContent = force
-    ? `${force > 0 ? 'pushing right' : 'pushing left'} · ε = ${(-0.05 * force).toFixed(2)}`
-    : 'coasting · ε = 0';
-  const stateLabel = stopped ? 'Complete' : paused ? 'Paused' : 'Observing';
-  if ($('state-label').textContent !== stateLabel) $('state-label').textContent = stateLabel;
-  $('pause').textContent = paused ? 'Resume' : 'Pause';
+  // C1 (#78): the words come from the dictionary; ε and every number stay the C values.
+  say($('force-label'), force ? (force > 0 ? 'o-push-r' : 'o-push-l') : 'o-coast', {
+    e: (-0.05 * force).toFixed(2),
+  });
+  say($('state-label'), stopped ? 'o-complete' : paused ? 'o-paused' : 'o-observing');
+  say($('pause'), paused ? 'o-resume' : 'o-pause');
   $as('pause', HTMLButtonElement).disabled = stopped;
   $as('left', HTMLButtonElement).disabled = stopped;
   $as('right', HTMLButtonElement).disabled = stopped;
@@ -257,6 +310,7 @@ function update() {
     force,
     artLoaded,
     held: [...keys, ...pointers.values()],
+    coach: freeCoach.view(),
   };
   if (started && mode === 'free') plot();
 }
@@ -274,12 +328,29 @@ function frame(now) {
     accumulator += seconds * 5;
     const steps = Math.min(Math.floor(accumulator / 0.05), 10);
     force = direction();
+    if (force > 0) freeDid.right = true;
+    if (force < 0) freeDid.left = true;
     if (steps) {
       field._fr_step(force, steps);
       accumulator -= steps * 0.05;
     }
   }
   update();
+  freeCoach.tick(now, mode !== 'free');
+  const k = window.collideView;
+  if (k && mode === 'free') {
+    if (k.running) collideDid.run = true;
+    if (k.mode === 0 && k.param !== 0.5) collideDid.preset = true;
+    if (k.mode === 1) collideDid.breather = true;
+    if (k.mode === 1 && k.running) collideDid.breatherRun = true;
+  }
+  collideCoach.tick(now, mode !== 'free');
+  window.coachViews = {
+    free: freeCoach.view(),
+    night: nightCoach.view(),
+    collide: collideCoach.view(),
+  };
+  nightCoach.tick(now, mode !== 'line' || !ls || ls.scene >= 0 || Boolean(lineDone()));
   musicFrame();
   requestAnimationFrame(frame);
 }
@@ -337,17 +408,31 @@ document.addEventListener('visibilitychange', () => {
 $('start').addEventListener('click', start);
 $('collide-open').addEventListener('click', () => {
   start();
+  // Opened for the collisions: their own walk-through, not the free observation's.
+  freeCoach.leave();
+  if (!collideCoach.wasRead('collide'))
+    Object.assign(collideDid, { run: false, preset: false, breather: false, breatherRun: false });
+  collideCoach.teach('collide', COLLIDE_STEPS);
   $('collide').scrollIntoView({ block: 'start' });
   $('collide-run').focus({ preventScroll: true });
 });
 $('line-start').addEventListener('click', () => lineStart());
-$('pause').addEventListener('click', () => setPaused(!paused));
-$('reset').addEventListener('click', reset);
+$('pause').addEventListener('click', () => {
+  freeDid.pause = true;
+  setPaused(!paused);
+});
+$('reset').addEventListener('click', () => {
+  freeDid.reset = true;
+  reset();
+});
 $('speed').addEventListener('input', () =>
   selectSpeed(Number($as('speed', HTMLInputElement).value)),
 );
 for (const button of buttonsOf('[data-speed]'))
-  button.addEventListener('click', () => selectSpeed(Number(button.dataset.speed)));
+  button.addEventListener('click', () => {
+    freeDid.preset = freeDid.preset || Number(button.dataset.speed) > 0;
+    selectSpeed(Number(button.dataset.speed));
+  });
 // ------------------------------------------------------------------ The Flood Line (src/line.c)
 // Every number of the night comes from C through _lw_value; only the words and the drawing live here.
 const lineCanvas = $as('line-plot', HTMLCanvasElement),
@@ -363,6 +448,13 @@ let ls = null;
 let linePaused = true,
   lineAcc = 0,
   shownScene = -2;
+// The success layer (web/celebrate.mjs): when the mark-held burst started, for which leg, and whether the
+// banner was up on the frame before (the burst starts once, when the banner first shows over the line).
+let burstAt = -BURST_SECONDS,
+  burstLeg = 0,
+  bannerSeen = false;
+/** @type {{ x: number, y: number, w: number, h: number } | null} where the corner gauge was last drawn */
+let gaugeAt = null;
 // ?rate=2..4 runs the night faster (for the local smoke check); the solver steps are the same.
 const lineRate = Math.max(
   1,
@@ -421,6 +513,16 @@ const lineDone = () => ls && ls.leg >= 5;
  * @property {boolean} [heavy]
  * @property {string} [note]
  */
+/**
+ * The words of scene `s` in the page's language: the English original, or the Japanese of web/story-ja.mjs in
+ * the same shape (C3 #80). What the scene changes is the C night's, so only the words differ.
+ * @param {Scene} s
+ */
+function sceneWords(s) {
+  return getLang() === 'ja' ? { ...s, ...SCENES_JA[s.id] } : s;
+}
+/** @param {string} who */
+const speaker = (who) => (getLang() === 'ja' ? (SPEAKERS_JA[who] ?? who) : who);
 /** @type {Scene[]} */
 const SCENES = [
   {
@@ -572,31 +674,57 @@ const SCENES = [
     options: ['Start the night again'],
   },
 ];
-const LEG_NAMES = [
-  'LEG 1 / 5 · TO THE WEIR',
-  'LEG 2 / 5 · TO THE BELL',
-  'LEG 3 / 5 · BACK TO THE GORGE',
-  'LEG 4 / 5 · THE WATER IN THE HUT',
-  'LEG 5 / 5 · UP TO THE DAM ROAD',
-];
+/**
+ * The scenes whose Japanese does not match the English one to one (C3 #80): a missing title, a different number
+ * of lines, ford lines, endings, answers or notes, a different speaker, or an empty line. Empty when all is translated.
+ * @type {string[]}
+ */
+const UNTRANSLATED = SCENES.flatMap((s) => {
+  const j = SCENES_JA[s.id];
+  if (!j) return [`${s.id}: no Japanese`];
+  /** @type {string[]} */
+  const gaps = [];
+  if (!j.title) gaps.push(`${s.id}: title`);
+  for (const part of /** @type {const} */ (['lines', 'fordLines'])) {
+    const en = s[part] ?? [],
+      jp = j[part] ?? [];
+    if (en.length !== jp.length) gaps.push(`${s.id}: ${part} ${jp.length}/${en.length}`);
+    en.forEach(([who], i) => {
+      if (jp[i]?.[0] !== who || !jp[i]?.[1]) gaps.push(`${s.id}: ${part}[${i}]`);
+    });
+  }
+  const ends = s.endings ?? [];
+  if (ends.length !== (j.endings ?? []).length) gaps.push(`${s.id}: endings`);
+  ends.forEach((e, i) => {
+    if (e.length !== j.endings?.[i]?.length) gaps.push(`${s.id}: endings[${i}]`);
+  });
+  if (s.options.length !== j.options.length) gaps.push(`${s.id}: options`);
+  if (Boolean(s.note) !== Boolean(j.note)) gaps.push(`${s.id}: note`);
+  return gaps;
+});
+// C2 (#79): the legs and the marks are dictionary keys (web/i18n.mjs); the positions are the C marks.
+const LEG_NAMES = ['leg-1', 'leg-2', 'leg-3', 'leg-4', 'leg-5'];
 /** @type {[number, string][]} */
 const MARKS = [
-  [18, 'WEIR'],
-  [30, 'MILL'],
-  [42, 'CHURCH'],
-  [20, 'GORGE'],
-  [32, 'SIREN'],
-  [49, 'FORD'],
-  [-10, 'DAM ROAD'],
+  [18, 'mark-weir'],
+  [30, 'mark-mill'],
+  [42, 'mark-church'],
+  [20, 'mark-gorge'],
+  [32, 'mark-siren'],
+  [49, 'mark-ford'],
+  [-10, 'mark-dam'],
 ];
-/** @param {number} x */
+/** @param {number} x the dictionary key of the mark at x */
 function markName(x) {
   const m = MARKS.find(([p]) => Math.abs(p - x) < 0.01);
-  return m ? m[1] : 'MARK';
+  return m ? m[1] : 'mark-any';
 }
 
 function lineStart() {
   mode = 'line';
+  if (!nightCoach.wasRead('night'))
+    Object.assign(nightDid, { down: false, coast: false, brake: false });
+  nightCoach.teach('night', NIGHT_STEPS);
   $('welcome').hidden = true;
   $('observatory').hidden = true;
   $('line').hidden = false;
@@ -609,6 +737,8 @@ function lineReset(run) {
   ls = lineRead();
   shownScene = -2;
   heavyLog.length = 0;
+  burstAt = -BURST_SECONDS;
+  bannerSeen = false;
   lineHeld.clear();
   linePointers.clear();
   lineAcc = 0;
@@ -624,7 +754,7 @@ function linePause(value) {
   lineHeld.clear();
   linePointers.clear();
   reflectMotor();
-  $('line-pause').textContent = lineDone() ? 'Night over' : linePaused ? 'Resume' : 'Pause';
+  say($('line-pause'), lineDone() ? 'l-over' : linePaused ? 'l-resume' : 'l-pause');
   $as('line-pause', HTMLButtonElement).disabled = Boolean(lineDone());
 }
 const motorWanted = () => {
@@ -636,23 +766,26 @@ function reflectMotor() {
   for (const b of buttonsOf('[data-motor]'))
     b.setAttribute('aria-pressed', String(held.has(b.dataset.motor ?? '')));
 }
-function showScene() {
+/** @param {boolean} [redraw] draw the open scene again in the new language (nothing is logged twice) */
+function showScene(redraw = false) {
   const box = $('scene'),
     index = ls && mode === 'line' ? ls.scene : -1;
-  if (index === shownScene) return;
+  if (index === shownScene && !redraw) return;
+  const fresh = index !== shownScene;
   shownScene = index;
   if (index < 0 || !ls) {
     box.hidden = true;
     return;
   }
-  const s = SCENES[index];
+  const original = SCENES[index],
+    s = sceneWords(original);
   lineHeld.clear();
   linePointers.clear();
   reflectMotor();
   box.hidden = false;
   box.className = s.heavy ? 'heavy' : s.endings ? 'ending' : '';
   box.dataset.scene = s.id;
-  if (s.heavy)
+  if (s.heavy && fresh)
     heavyLog.push({
       id: s.id,
       banner: ls.banner,
@@ -660,6 +793,11 @@ function showScene() {
       bannerShown: !$('line-banner').hidden,
     });
   $('scene-title').textContent = s.title;
+  // C3 (#80): the scene names its own language (the rest of the night is still marked by #line until C4).
+  fallback(box, false);
+  document.getElementById('scene-result')?.remove();
+  const result = legResult(s);
+  if (result) $('scene-title').after(result);
   const text = $('scene-text');
   text.replaceChildren();
   const lines = s.endings
@@ -671,7 +809,7 @@ function showScene() {
     const p = document.createElement('p');
     if (who) {
       const b = document.createElement('b');
-      b.textContent = who;
+      b.textContent = speaker(who);
       p.append(b, ' ');
     } else p.className = 'narration';
     p.append(words);
@@ -681,6 +819,19 @@ function showScene() {
     const p = document.createElement('p');
     p.className = 'note';
     p.textContent = s.note;
+    text.append(p);
+  }
+  const hint = !sceneHints.has('close')
+    ? 'close'
+    : s.options.length > 1 && !sceneHints.has('choice')
+      ? 'choice'
+      : '';
+  if (hint) {
+    sceneHints.add(hint);
+    const p = document.createElement('p');
+    p.className = 'scene-hint';
+    p.lang = getLang();
+    p.textContent = obs(`tell-${hint}`);
     text.append(p);
   }
   const options = $('scene-options');
@@ -696,6 +847,57 @@ function showScene() {
   box.scrollTop = 0;
   const first = options.firstElementChild;
   if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+}
+/** The scenes that open where a leg ends (src/line.c clear_leg); the spill opens from an answer instead. */
+const LEG_END_SCENES = ['stones', 'bell', 'ford', 'cut', 'dawn'];
+/**
+ * The result card on top of a leg-end scene (#72): the leg held in large type, five pips, the cell left,
+ * then the failures (the outcome) and the time in the red (a resource), amber when they are not 0. First
+ * light adds the night clock. A heavy scene gets one plain grey line and nothing green or gold.
+ * @param {Scene} s
+ */
+function legResult(s) {
+  if (!ls || !LEG_END_SCENES.includes(s.id)) return null;
+  const box = document.createElement('div');
+  box.id = 'scene-result';
+  box.lang = getLang();
+  const n = String(Math.min(ls.leg, 5));
+  if (s.heavy) {
+    box.className = 'quiet';
+    box.textContent = obs('res-reached').replace('{n}', n);
+    return box;
+  }
+  const dawn = s.id === 'dawn';
+  box.className = dawn ? 'dawn' : 'cleared';
+  const head = document.createElement('p');
+  head.className = 'result-head';
+  head.textContent = dawn ? obs('res-dawn') : obs('res-leg').replace('{n}', n);
+  const pips = document.createElement('p');
+  pips.className = 'result-pips';
+  pips.setAttribute('aria-hidden', 'true');
+  pips.textContent = '●'.repeat(Number(n)) + '○'.repeat(5 - Number(n));
+  const list = document.createElement('dl');
+  /** @type {[string, string, string, boolean][]} icon, label key, value, cost */
+  const rows = [
+    ['◔', 'res-cell', ls.charge.toFixed(2), false],
+    ['✕', 'res-fails', String(ls.fails), ls.fails > 0],
+    ['▼', 'res-red', `${ls.red.toFixed(0)} t`, ls.red > 0],
+  ];
+  if (dawn) rows.push(['◷', 'res-clock', `${ls.time.toFixed(0)} t`, false]);
+  for (const [icon, key, value, cost] of rows) {
+    const row = document.createElement('div');
+    if (cost) row.className = 'cost';
+    const dt = document.createElement('dt');
+    dt.className = 'res-label';
+    dt.textContent = `${icon} ${obs(key)}`;
+    const dd = document.createElement('dd');
+    dd.className = 'res-value';
+    dd.textContent = value;
+    row.append(dt, dd);
+    list.append(row);
+  }
+  box.append(head, pips, list);
+  return box;
 }
 /** @param {number} option */
 function lineAnswer(option) {
@@ -719,27 +921,25 @@ function lineAnswer(option) {
 function fmtSigned(value, digits) {
   return value.toFixed(digits).replace('-', '−');
 }
+/** @returns {[string, Record<string, string>]} the dictionary key of the goal and its values */
 function lineGoal() {
-  if (!ls || lineDone()) return 'The night is over.';
-  const name = markName(ls.target);
-  if (ls.drift > 0) return 'Motor stopped. Wait for the winding drum or catch arm to be ready.';
-  const church = ls.leg === 1;
-  if (ls.holdNeed > 0 && ls.held > 0)
-    return church
-      ? `The church bell is ringing and the sexton is cranking. Keep the motor off: ${ls.held.toFixed(1)} of ${ls.holdNeed.toFixed(0)} t.`
-      : `The ford bell is ringing. Keep the motor off: ${ls.held.toFixed(1)} of ${ls.holdNeed.toFixed(0)} t.`;
-  if (ls.holdNeed > 0 && !church)
-    return 'Bring the turn onto the ford bell and let it stand still. The arm is low: come in slowly.';
-  return `Bring the turn to the ${name.toLowerCase()} mark and let it stand still.`;
+  if (!ls || lineDone()) return ['goal-over', {}];
+  if (ls.drift > 0) return ['goal-drift', {}];
+  const church = ls.leg === 1,
+    held = { h: ls.held.toFixed(1), n: ls.holdNeed.toFixed(0) };
+  if (ls.holdNeed > 0 && ls.held > 0) return [church ? 'goal-church' : 'goal-ford-ring', held];
+  if (ls.holdNeed > 0 && !church) return ['goal-ford', {}];
+  return ['goal-mark', { mark: obs(`${markName(ls.target)}-low`) }];
 }
 function lineUpdate() {
   if (!ls) return;
   const leg = Math.min(ls.leg, 4),
     red = ls.charge < ls.redLine;
-  $('line-leg').textContent = lineDone() ? 'FIRST LIGHT' : LEG_NAMES[leg];
-  $('line-title').textContent = lineDone() ? 'The night is over' : 'The Flood Line';
-  const goal = lineGoal();
-  if ($('line-goal').textContent !== goal) $('line-goal').textContent = goal;
+  say($('line-leg'), lineDone() ? 'leg-dawn' : LEG_NAMES[leg]);
+  say($('line-title'), lineDone() ? 'l-title-over' : 'l-title');
+  const [goalKey, goalValues] = lineGoal();
+  say($('line-goal'), goalKey, goalValues);
+  const goal = $('line-goal').textContent ?? '';
   const call =
     ls.scene >= 0 || lineDone()
       ? ''
@@ -752,7 +952,17 @@ function lineUpdate() {
           : ls.cue === 2
             ? 'Kit: “It’s on my mark. Let it go.”'
             : '';
-  if ($('line-call').textContent !== call) $('line-call').textContent = call;
+  const ja = getLang() === 'ja';
+  const callJa = !call
+    ? ''
+    : ls.cue === 1 && ls.count
+      ? CALLS_JA.brake
+      : ls.cue === 2 && ls.count
+        ? CALLS_JA.mark
+        : CALLS_JA.wire;
+  const callShown = ja ? callJa : call;
+  if ($('line-call').textContent !== callShown) $('line-call').textContent = callShown;
+  fallback($('line-call'), false);
   $('l-charge').textContent = ls.charge.toFixed(2);
   $('cell-row').dataset.red = String(red);
   $('cell-bar').style.width = `${Math.max(0, Math.min(100, (ls.charge / 0.8) * 100))}%`;
@@ -760,21 +970,17 @@ function lineUpdate() {
   $('l-speed').textContent = fmtSigned(ls.vRead, 3);
   $('l-remaining').textContent = fmtSigned(ls.remaining, 1);
   const m = ls.motor;
-  $('l-motor').textContent =
-    Math.abs(m) < 0.02 ? 'stopped' : `${Math.round(Math.abs(m) * 100)} % ${m > 0 ? 'down' : 'up'}`;
+  say($('l-motor'), Math.abs(m) < 0.02 ? 'motor-stop' : m > 0 ? 'motor-down' : 'motor-up', {
+    p: String(Math.round(Math.abs(m) * 100)),
+  });
   $('l-clock').textContent = ls.time.toFixed(0);
   $('l-red').textContent = ls.red.toFixed(0);
   $('l-lost').textContent = String(ls.fails);
   const banner = $('line-banner');
-  banner.hidden = !ls.banner || ls.scene >= 0;
-  banner.textContent =
-    [
-      '',
-      'MARK HELD · THE BELL RINGS',
-      'TURN LOST · ADA WINDS A FRESH ONE',
-      'CELL DRY · KIT IS CRANKING',
-      'ARM STRUCK · THE MOTOR JAMMED',
-    ][ls.banner] || '';
+  // A held mark is shown by the burst over the whole line (web/celebrate.mjs), not by the small banner.
+  banner.hidden = !ls.banner || ls.banner === 1 || ls.scene >= 0;
+  if (ls.banner > 0) say(banner, `banner-${ls.banner}`);
+  else banner.textContent = '';
   banner.dataset.kind = ls.banner === 1 ? 'clear' : 'fail';
   window.lineView = {
     ...ls,
@@ -786,6 +992,12 @@ function lineUpdate() {
     sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
     goalText: goal,
     callText: call,
+    untranslated: UNTRANSLATED,
+    coach: nightCoach.view(),
+    resultKind: document.getElementById('scene-result')?.className ?? null,
+    resultText: document.getElementById('scene-result')?.textContent ?? '',
+    burstLeg: performance.now() / 1000 - burstAt <= BURST_SECONDS ? burstLeg : 0,
+    gauge: gaugeAt,
   };
 }
 /** @param {number} seconds */
@@ -800,6 +1012,7 @@ function lineFrame(seconds) {
       core()._lw_command(motorWanted());
       core()._lw_tick(frames);
       ls = lineRead();
+      lineLearn(performance.now());
     }
     if (ls.scene >= 0) {
       showScene();
@@ -808,6 +1021,23 @@ function lineFrame(seconds) {
   }
   lineUpdate();
   lineDraw();
+}
+/**
+ * What the night lesson counts (the motor wound up, let go while the turn coasts, the brake) and the short
+ * notes the first time something new shows up (#75): all read from the C values, nothing is changed.
+ * @param {number} now milliseconds
+ */
+function lineLearn(now) {
+  if (!ls) return;
+  if (ls.motor > 0.3) nightDid.down = true;
+  if (nightDid.down && Math.abs(ls.motor) < 0.02 && Math.abs(ls.v) > 0.02) nightDid.coast = true;
+  if (ls.motor < -0.3) nightDid.brake = true;
+  if (ls.banner === 2) nightCoach.tellOnce('tell-lost', now);
+  else if (ls.banner === 3) nightCoach.tellOnce('tell-dry', now);
+  else if (ls.banner === 4) nightCoach.tellOnce('tell-knock', now);
+  else if (ls.leak > 0) nightCoach.tellOnce('tell-leak', now);
+  else if (ls.leg >= 1 && ls.charge < ls.redLine) nightCoach.tellOnce('tell-red', now);
+  else if (ls.leg >= 1 && ls.wobble > 0.1) nightCoach.tellOnce('tell-wobble', now);
 }
 /**
  * @param {KeyboardEvent} e
@@ -920,7 +1150,7 @@ function lineDraw() {
     seg(tx, ptop - 6, tx, pbot, '#9fe0a8', 1.6);
     c.setLineDash([]);
     text(
-      `${markName(ls.target)} MARK`,
+      obs('mark-label').replace('{mark}', obs(markName(ls.target))),
       Math.min(Math.max(tx, left + 60), right - 60),
       ptop - 18,
       '#9fe0a8',
@@ -946,7 +1176,7 @@ function lineDraw() {
   c.lineWidth = 2.4;
   c.stroke();
   text('φ / rad', left, pbot + 18, '#81e1f4');
-  text('energy density', left + 72, pbot + 18, '#f4b968');
+  text(obs('c-density'), left + 72, pbot + 18, '#f4b968');
   text(`x = ${fmtSigned(ls.x, 1)}`, right, pbot + 18, '#c6d3dd', 'right');
   // Lower panel: the whole line, its posts and marks; water past the water line once the spill has come.
   const ly = topH + (h - topH) * 0.48;
@@ -958,7 +1188,7 @@ function lineDraw() {
   if (wet) {
     c.fillStyle = '#2a5d7a55';
     c.fillRect(X(38), ly - 26, X(52) - X(38), 52);
-    text('WATER LINE', X(45), ly + 40, '#8fc4dd', 'center');
+    text(obs('c-water'), X(45), ly + 40, '#8fc4dd', 'center');
   }
   for (let x = -52; x <= 52; x += 4) {
     const broken = cut && x > 22;
@@ -969,10 +1199,10 @@ function lineDraw() {
     const active = Math.abs(p - ls.target) < 0.01 && !lineDone();
     if (!active && !(p === 18 || p === -10 || p === 20)) continue;
     seg(X(p), ly - 22, X(p), ly + 14, active ? '#9fe0a8' : '#6c8090', active ? 2.5 : 1);
-    if (active) text(name, X(p), ly + 28, '#9fe0a8', 'center');
+    if (active) text(obs(name), X(p), ly + 28, '#9fe0a8', 'center');
   }
-  text('← UP TO THE DAM', left, topH + 22, '#c6d3dd');
-  text('LOWFIELD →', right, topH + 22, '#c6d3dd', 'right');
+  text(obs('c-dam'), left, topH + 22, '#c6d3dd');
+  text(obs('c-lowfield'), right, topH + 22, '#c6d3dd', 'right');
   const px = X(ls.x);
   c.beginPath();
   c.arc(px, ly - 10, 8, 0, Math.PI * 2);
@@ -982,6 +1212,46 @@ function lineDraw() {
   if (Math.abs(arrow) > 2) {
     seg(px, ly - 10, px + arrow, ly - 10, '#e6edf2', 2);
   }
+  drawLineMoments(c, w, h, px, ly - 10);
+}
+/**
+ * The Flood Line's layer of success and progress (web/celebrate.mjs, docs/feedback.md): the motor or
+ * red-cell frame and the corner gauge while a leg is run, then the mark-held burst over the whole line.
+ * @param {CanvasRenderingContext2D} c
+ * @param {number} w
+ * @param {number} h
+ * @param {number} mx the turn on the line (it stands on the mark it has just held)
+ * @param {number} my
+ */
+function drawLineMoments(c, w, h, mx, my) {
+  if (!ls) return;
+  const now = performance.now() / 1000,
+    running = mode === 'line' && !lineDone() && ls.scene < 0;
+  if (running) {
+    const motor = !linePaused && Math.abs(ls.motor) > 0.02 && ls.drift <= 0;
+    drawFrame(c, w, h, motor ? 'motor' : ls.charge < ls.redLine ? 'red' : null, now);
+    drawGauge(c, w, {
+      charge: ls.charge,
+      redLine: ls.redLine,
+      remaining: ls.remaining,
+      span: Math.abs(ls.target - ls.from),
+      vRead: ls.vRead,
+      held: ls.held,
+      holdNeed: ls.holdNeed,
+      leak: ls.leak,
+      leg: ls.leg,
+    });
+    gaugeAt = gaugeBox(w);
+  } else gaugeAt = null;
+  const held = ls.banner === 1 && ls.scene < 0;
+  // A scene takes the whole line: a burst still running stops rather than play on behind it or after it.
+  if (ls.scene >= 0) burstAt = -BURST_SECONDS;
+  if (held && !bannerSeen) {
+    burstAt = now;
+    burstLeg = ls.leg;
+  }
+  bannerSeen = held;
+  drawBurst(c, { w, h, mx, my }, now - burstAt, burstLeg);
 }
 for (const button of buttonsOf('[data-motor]')) {
   const name = button.dataset.motor;
@@ -1057,6 +1327,10 @@ onLang((lang) => {
   langButton.lang = lang === 'en' ? 'ja' : 'en';
   langButton.setAttribute('aria-label', obs('lang-label'));
   setMuted(muted);
+  // C2 (#79): the night's words follow the switch at once, not on the next frame.
+  if (ls) lineUpdate();
+  // C3 (#80): an open scene is drawn again in the new language; its choice still waits for a press.
+  if (ls && ls.scene >= 0 && mode === 'line') showScene(true);
 });
 langButton.onclick = () => setLang(getLang() === 'en' ? 'ja' : 'en');
 setLang(startLang());
@@ -1124,10 +1398,12 @@ try {
   $as('collide-open', HTMLButtonElement).disabled = false;
   field._lw_reset();
   ls = lineRead();
-  $('load-status').textContent = 'Ready · keyboard and touch controls';
+  $('load-status').dataset.i18n = 'w-ready';
+  say($('load-status'), 'w-ready');
   requestAnimationFrame(frame);
 } catch {
-  $('load-status').textContent = 'Could not load the field. Reload this page to try again.';
+  $('load-status').dataset.i18n = 'w-failed';
+  say($('load-status'), 'w-failed');
   $('start').textContent = 'Field unavailable';
   $('line-start').textContent = 'Field unavailable';
 }

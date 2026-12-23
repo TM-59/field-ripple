@@ -14,75 +14,77 @@
     <span class="header-end"><span class="edition" data-i18n="edition">01 / FIELD OBSERVATORY</span><button type="button" id="lang" lang="ja" aria-label="Switch the observatory to Japanese">日本語</button><button type="button" id="mute" aria-pressed="false" aria-label="Mute music" title="Music on · M mutes">♪</button></span>
   </header>
   <main>
-    <section id="line" aria-labelledby="line-title" data-i18n-fallback>
+    <section id="line" aria-labelledby="line-title">
       <div class="line-stage">
-        <canvas id="line-plot" role="img" aria-label="The Flood Line. Top: the field around the turn, phi in radians and energy density. Bottom: the whole line with its marks, the next mark in green and the turn as a cyan dot."></canvas>
-        <div class="line-top"><p id="line-leg" class="eyebrow">LEG 1 / 5</p><h1 id="line-title">The Flood Line</h1><p id="line-goal" role="status">Bring the turn to the weir mark.</p><p id="line-call" aria-live="polite"></p></div>
+        <canvas id="line-plot" role="img" aria-label="The Flood Line. Top: the field around the turn, phi in radians and energy density. Bottom: the whole line with its marks, the next mark in green and the turn as a cyan dot." data-i18n-aria="l-plot"></canvas>
+        <div class="line-top"><p id="line-leg" class="eyebrow">LEG 1 / 5</p><h1 id="line-title">The Flood Line</h1><p id="line-goal" role="status">Bring the turn to the weir mark.</p><p id="line-call" aria-live="polite"></p><div id="coach" class="coach" hidden role="status"><span class="coach-finger" aria-hidden="true">☝</span><p id="coach-text" class="coach-text"></p><span id="coach-count" class="coach-count"></span><button id="coach-skip" class="coach-skip" type="button">Skip</button></div></div>
         <span id="line-banner" hidden></span>
         <section id="welcome" aria-labelledby="welcome-title">
-          <p class="eyebrow">A PARTICLE MADE OF A FIELD · THE FLOOD LINE</p>
-          <h2 id="welcome-title">One night. Five turns of the line.</h2>
-          <p class="intro">The Turn Line is a mile of pendulums on a wire, the mechanical model of the sine-Gordon field. A full turn of the chain runs along it like a particle. Tonight the river is rising, and each turn you park on a mark rings that mark's bell.</p>
-          <div class="entry-buttons"><button type="button" id="line-start" class="primary" disabled>Start the night →</button><button type="button" id="start" disabled>Free observation</button><button type="button" id="collide-open" disabled>Collisions &amp; breathers</button></div>
-          <p id="load-status" role="status">Loading the field.</p>
-          <p class="entry-caption">Background: original concept art of an imagined laboratory. The plots are computed measurements.</p>
+          <p class="eyebrow" data-i18n="w-eyebrow">A PARTICLE MADE OF A FIELD · THE FLOOD LINE</p>
+          <h2 id="welcome-title" data-i18n="w-title">One night. Five turns of the line.</h2>
+          <p class="intro" data-i18n="w-intro">The Turn Line is a mile of pendulums on a wire, the mechanical model of the sine-Gordon field. A full turn of the chain runs along it like a particle. Tonight the river is rising, and each turn you park on a mark rings that mark's bell.</p>
+          <div class="entry-buttons"><button type="button" id="line-start" class="primary" disabled data-i18n="w-night">Start the night →</button><button type="button" id="start" disabled data-i18n="w-free">Free observation</button><button type="button" id="collide-open" disabled data-i18n="w-collide">Collisions &amp; breathers</button><button type="button" class="howto-open"><span aria-hidden="true">?</span> <span data-i18n="howto">How to play</span></button></div>
+          <p id="load-status" role="status" data-i18n="w-loading">Loading the field.</p>
+          <p class="entry-caption" data-i18n="w-caption">Background: original concept art of an imagined laboratory. The plots are computed measurements.</p>
         </section>
         <section id="scene" hidden aria-labelledby="scene-title" aria-live="polite"><h2 id="scene-title">Scene</h2><div id="scene-text"></div><div id="scene-options"></div></section>
       </div>
       <div class="line-side">
-        <fieldset class="line-controls" aria-label="Winding motor"><button type="button" data-motor="up" class="hold" aria-label="Hold to run the motor up the valley">← <span>Up the valley</span></button><button type="button" data-motor="down" class="hold" aria-label="Hold to run the motor down the valley">→ <span>Down the valley</span></button></fieldset>
+        <fieldset class="line-controls" aria-label="Winding motor" data-i18n-aria="l-motor-set"><button type="button" data-motor="up" class="hold" aria-label="Hold to run the motor up the valley" data-i18n-aria="l-up-aria">← <span data-i18n="l-up">Up the valley</span></button><button type="button" data-motor="down" class="hold" aria-label="Hold to run the motor down the valley" data-i18n-aria="l-down-aria">→ <span data-i18n="l-down">Down the valley</span></button></fieldset>
         <dl class="line-data">
-          <div id="cell-row" data-red="false"><dt>Cell</dt><dd id="l-charge">0.10</dd><i class="cell-gauge"><i id="cell-bar"></i><i id="cell-red"></i></i></div>
-          <div><dt>Speed, read <small>c</small></dt><dd id="l-speed">0.000</dd></div>
-          <div><dt>To the mark</dt><dd id="l-remaining">0.0</dd></div>
-          <div><dt>Motor</dt><dd id="l-motor">stopped</dd></div>
-          <div><dt>Night clock <small>t</small></dt><dd id="l-clock">0</dd></div>
-          <div><dt>In the red <small>t</small></dt><dd id="l-red">0</dd></div>
-          <div><dt>Failures</dt><dd id="l-lost">0</dd></div>
+          <div id="cell-row" data-red="false"><dt data-i18n="l-cell">Cell</dt><dd id="l-charge">0.10</dd><i class="cell-gauge"><i id="cell-bar"></i><i id="cell-red"></i></i></div>
+          <div><dt><span data-i18n="l-speed">Speed, read</span> <small>c</small></dt><dd id="l-speed">0.000</dd></div>
+          <div><dt data-i18n="l-remaining">To the mark</dt><dd id="l-remaining">0.0</dd></div>
+          <div><dt data-i18n="l-motor">Motor</dt><dd id="l-motor">stopped</dd></div>
+          <div><dt><span data-i18n="l-clock">Night clock</span> <small>t</small></dt><dd id="l-clock">0</dd></div>
+          <div><dt><span data-i18n="l-red">In the red</span> <small>t</small></dt><dd id="l-red">0</dd></div>
+          <div><dt data-i18n="l-lost">Failures</dt><dd id="l-lost">0</dd></div>
         </dl>
-        <div class="line-transport"><button type="button" id="line-pause">Pause</button><button type="button" id="line-restart">Restart the night</button><button type="button" id="line-leave">Leave</button></div>
-        <p class="line-help">Hold ← / → (or A / D). Space pauses. Units: c = 1; the solver is the same C as the observatory.</p>
+        <div class="line-transport"><button type="button" id="line-pause">Pause</button><button type="button" id="line-restart" data-i18n="l-restart">Restart the night</button><button type="button" id="line-leave" data-i18n="l-leave">Leave</button></div>
+        <p class="line-help" data-i18n="l-help">Hold ← / → (or A / D). Space pauses. Units: c = 1; the solver is the same C as the observatory.</p>
+        <p class="line-help" data-i18n="gauge-legend">◔ Corner gauge: cell (outer ring, red line) · distance to the mark (inner, green within the arm) · speed as read (centre) · legs</p>
       </div>
     </section>
-    <section id="observatory" hidden aria-labelledby="lab-title" data-i18n-fallback>
+    <section id="observatory" hidden aria-labelledby="lab-title">
       <div class="lab-heading">
-        <div><p class="eyebrow">EXPERIMENT 01 / SINE-GORDON</p><h1 id="lab-title">The travelling kink</h1><p>One field. Two vacua. A particle between them.</p></div>
-        <div class="lab-actions"><button type="button" id="back-line">← The flood line</button><div class="live-state"><span id="status-lamp"></span><span id="state-label" role="status">Paused</span></div></div>
+        <div><p class="eyebrow" data-i18n="o-eyebrow">EXPERIMENT 01 / SINE-GORDON</p><h1 id="lab-title" data-i18n="o-title">The travelling kink</h1><p data-i18n="o-lead">One field. Two vacua. A particle between them.</p></div>
+        <div class="lab-actions"><button type="button" id="back-line" data-i18n="o-back">← The flood line</button><button type="button" class="howto-open"><span aria-hidden="true">?</span> <span data-i18n="howto">How to play</span></button><div class="live-state"><span id="status-lamp"></span><span id="state-label" role="status">Paused</span></div></div>
       </div>
       <div class="workspace">
-        <section class="instrument" aria-label="Field measurements">
-          <div class="instrument-title"><h2>Field profile</h2><span>FOLLOWING THE KINK</span></div>
-          <div class="legend"><span class="cyan">— φ / rad</span><span class="ghost">┄ rest profile</span><span class="amber">— energy density</span></div>
-          <canvas id="field-plot" role="img" aria-label="Field in radians and energy density against distance from the kink. Solid cyan is the measured field; dashed grey is the rest profile; amber is energy density."></canvas>
-          <p class="axis-note">x − x<sub>kink</sub> · dimensionless distance</p>
-          <div class="position-title"><span>POSITION IN THE SIMULATED DOMAIN</span><output id="position-label">x = 0.00</output></div>
+        <section class="instrument" aria-label="Field measurements" data-i18n-aria="o-measure">
+          <div class="instrument-title"><h2 data-i18n="o-profile">Field profile</h2><span data-i18n="o-follow">FOLLOWING THE KINK</span></div>
+          <div id="free-coach" class="coach" hidden role="status"><span class="coach-finger" aria-hidden="true">☝</span><p id="free-coach-text" class="coach-text"></p><span id="free-coach-count" class="coach-count"></span><button id="free-coach-skip" class="coach-skip" type="button">Skip</button></div>
+          <div class="legend"><span class="cyan">— φ / rad</span><span class="ghost" data-i18n="o-rest">┄ rest profile</span><span class="amber" data-i18n="o-density">— energy density</span></div>
+          <canvas id="field-plot" role="img" aria-label="Field in radians and energy density against distance from the kink. Solid cyan is the measured field; dashed grey is the rest profile; amber is energy density." data-i18n-aria="o-plot"></canvas>
+          <p class="axis-note">x − x<sub>kink</sub> · <span data-i18n="o-axis">dimensionless distance</span></p>
+          <div class="position-title"><span data-i18n="o-position">POSITION IN THE SIMULATED DOMAIN</span><output id="position-label">x = 0.00</output></div>
           <div class="position-track"><span class="origin"></span><span id="position-marker"></span></div>
           <div class="position-scale"><span>−75</span><span>0</span><span>+75</span></div>
         </section>
-        <aside class="controls" aria-label="Experiment controls">
-          <div class="instrument-title"><h2>Set the experiment</h2><span>c = 1</span></div>
-          <label for="speed">Initial speed <output id="speed-label">0.00 c</output></label>
+        <aside class="controls" aria-label="Experiment controls" data-i18n-aria="o-controls">
+          <div class="instrument-title"><h2 data-i18n="o-set">Set the experiment</h2><span>c = 1</span></div>
+          <label for="speed"><span data-i18n="o-speed">Initial speed</span> <output id="speed-label">0.00 c</output></label>
           <input id="speed" type="range" min="-0.9" max="0.9" step="0.1" value="0">
-          <fieldset class="presets" aria-label="Initial speed presets"><button type="button" data-speed="0">At rest</button><button type="button" data-speed="0.6">0.6 c</button><button type="button" data-speed="0.9">0.9 c</button></fieldset>
-          <p class="hint">Changing the initial speed starts a fresh observation.</p>
+          <fieldset class="presets" aria-label="Initial speed presets" data-i18n-aria="o-presets"><button type="button" data-speed="0" data-i18n="o-rest-speed">At rest</button><button type="button" data-speed="0.6">0.6 c</button><button type="button" data-speed="0.9">0.9 c</button></fieldset>
+          <p class="hint" data-i18n="o-hint-speed">Changing the initial speed starts a fresh observation.</p>
           <div class="divider"></div>
-          <h3>Apply a force <span>HOLD</span></h3>
-          <div class="push-controls"><button type="button" id="left" class="push" aria-label="Push left">← <span>Left <kbd>A</kbd></span></button><button type="button" id="right" class="push" aria-label="Push right">→ <span>Right <kbd>D</kbd></span></button></div>
-          <p class="hint">Release to coast. Push against the motion to brake.</p>
-          <div class="transport"><button type="button" id="pause" class="primary">Resume</button><button type="button" id="reset">Reset</button></div>
-          <p class="hint">Space pauses · R resets</p>
-          <p id="limit-note" hidden role="status">Observation complete: finite-domain limit reached. Reset to observe again.</p>
+          <h3><span data-i18n="o-force">Apply a force</span> <span data-i18n="o-hold">HOLD</span></h3>
+          <div class="push-controls"><button type="button" id="left" class="push" aria-label="Push left" data-i18n-aria="o-push-left">← <span><span data-i18n="o-left">Left</span> <kbd>A</kbd></span></button><button type="button" id="right" class="push" aria-label="Push right" data-i18n-aria="o-push-right">→ <span><span data-i18n="o-right">Right</span> <kbd>D</kbd></span></button></div>
+          <p class="hint" data-i18n="o-hint-push">Release to coast. Push against the motion to brake.</p>
+          <div class="transport"><button type="button" id="pause" class="primary">Resume</button><button type="button" id="reset" data-i18n="o-reset">Reset</button></div>
+          <p class="hint" data-i18n="o-hint-keys">Space pauses · R resets</p>
+          <p id="limit-note" hidden role="status" data-i18n="o-limit">Observation complete: finite-domain limit reached. Reset to observe again.</p>
         </aside>
       </div>
-      <section class="readouts" aria-label="Live physical quantities" aria-live="off">
-        <div><span>SIMULATION TIME</span><output id="time">0.00</output><small>dimensionless t</small></div>
-        <div><span>SPEED / c</span><output id="velocity">0.000</output><small id="force-label">coasting · ε = 0</small></div>
-        <div><span>TOTAL FIELD ENERGY</span><output id="energy">8.000</output><small>rest kink E₀ = 8</small></div>
-        <div><span>WIDTH / REST WIDTH</span><output id="width">1.000</output><small>measured 2 / max |∂φ/∂x|</small></div>
+      <section class="readouts" aria-label="Live physical quantities" aria-live="off" data-i18n-aria="o-readouts">
+        <div><span data-i18n="o-time">SIMULATION TIME</span><output id="time">0.00</output><small data-i18n="o-time-unit">dimensionless t</small></div>
+        <div><span data-i18n="o-velocity">SPEED / c</span><output id="velocity">0.000</output><small id="force-label">coasting · ε = 0</small></div>
+        <div><span data-i18n="o-energy">TOTAL FIELD ENERGY</span><output id="energy">8.000</output><small data-i18n="o-energy-unit">rest kink E₀ = 8</small></div>
+        <div><span data-i18n="o-width">WIDTH / REST WIDTH</span><output id="width">1.000</output><small data-i18n="o-width-unit">measured 2 / max |∂φ/∂x|</small></div>
       </section>
       <section class="explanation">
-        <div><p class="eyebrow">WHAT TO LOOK FOR</p><h2>Faster motion. <br>A narrower field.</h2></div>
-        <div><p>The solid curve comes from the evolving field. The dashed curve is a stationary kink, centred on the same position. Try <strong>0.9 c</strong>: the transition becomes much steeper.</p><p>For a free kink, width = √(1 − v²) and E = 8 / √(1 − v²). With a force applied, the field also excites background waves; its total energy includes those waves.</p><p class="model-note">Units are dimensionless, c = 1. Leapfrog: Δx = 0.1, Δt = 0.05. Observation stops at |x| ≥ 75 or t = 120, before boundary effects dominate. Concept art is an imagined setting; the plots are computed measurements.</p></div>
+        <div><p class="eyebrow" data-i18n="ex-eyebrow">WHAT TO LOOK FOR</p><h2><span data-i18n="ex-h1">Faster motion.</span> <br><span data-i18n="ex-h2">A narrower field.</span></h2></div>
+        <div><p><span data-i18n="ex-p1">The solid curve comes from the evolving field. The dashed curve is a stationary kink, centred on the same position. Try</span> <strong>0.9 c</strong><span data-i18n="ex-p1b">: the transition becomes much steeper.</span></p><p data-i18n="ex-p2">For a free kink, width = √(1 − v²) and E = 8 / √(1 − v²). With a force applied, the field also excites background waves; its total energy includes those waves.</p><p class="model-note" data-i18n="ex-model">Units are dimensionless, c = 1. Leapfrog: Δx = 0.1, Δt = 0.05. Observation stops at |x| ≥ 75 or t = 120, before boundary effects dominate. Concept art is an imagined setting; the plots are computed measurements.</p></div>
       </section>
       <section id="collide" aria-labelledby="collide-title">
         <div class="collide-heading"><p class="eyebrow" data-i18n="k-eyebrow">EXPERIMENT 02 / TWO SOLITONS</p><h2 id="collide-title" data-i18n="k-title">Collisions and breathers</h2>
@@ -90,6 +92,7 @@
         <div class="collide-grid">
           <div class="instrument collide-plots">
             <div class="instrument-title"><h2 data-i18n="k-now">Field now</h2><span id="c-clock">t = 0.0</span></div>
+            <div id="collide-coach" class="coach" hidden role="status"><span class="coach-finger" aria-hidden="true">☝</span><p id="collide-coach-text" class="coach-text"></p><span id="collide-coach-count" class="coach-count"></span><button id="collide-coach-skip" class="coach-skip" type="button">Skip</button></div>
             <div class="legend"><span class="cyan" data-i18n="k-solver">— φ (solver)</span><span class="ghost" data-i18n="k-exact">┄ exact formula</span><span class="amber" data-i18n="k-density">— energy density</span></div>
             <canvas id="collide-plot" role="img" aria-label="The field phi in radians from x = -30 to 30: the solver as a solid line, the exact solution dashed, and the energy density below." data-i18n-aria="k-plot"></canvas>
             <div class="instrument-title collide-map-title"><h2 data-i18n="k-map">Space-time map</h2><span data-i18n="k-map-axes">x across · t down</span></div>
@@ -115,9 +118,10 @@
         <p class="model-note collide-note" data-i18n="k-model">Units are dimensionless, c = 1; grid Δx = 0.1, Δt = 0.05. The shift is fitted from the centres (|φ| = π) while they are at least 16 apart; ω from the zero crossings of φ(0, t). The gap to the exact formula is the grid's own error: about 0.1 rad at v = 0.5 and four times smaller on a grid twice as fine. See the theory handbook, page 6.</p>
       </section>
     </section>
-    <p id="art-warning" hidden data-i18n-fallback>Observatory illustration unavailable. All measurements and controls remain available.</p>
-    <noscript data-i18n-fallback>This observatory needs JavaScript and WebAssembly. The repository also provides a C terminal version.</noscript>
+    <p id="art-warning" hidden data-i18n="art-warning">Observatory illustration unavailable. All measurements and controls remain available.</p>
+    <noscript>This observatory needs JavaScript and WebAssembly. The repository also provides a C terminal version.</noscript>
   </main>
+  <dialog id="howto" aria-labelledby="howto-title"><div class="howto-head"><h2 id="howto-title">How to play</h2><button type="button" id="howto-close">Close</button></div><p id="howto-lead" class="howto-lead"></p><div id="howto-list"></div></dialog>
   <footer><span data-i18n="foot-name">FIELD RIPPLE / A SCALAR FIELD EXPERIMENT</span><span data-i18n="foot-note">NO SAVES · NO EXTERNAL REQUESTS</span></footer>
   <script type="module" src="./app.mjs"></script>
 </body>

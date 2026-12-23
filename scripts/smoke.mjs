@@ -129,7 +129,8 @@ try {
     assert(Math.abs(s.position - speed * s.time) < 0.1);
     const frozen = await inspect(page);
     await page.waitForTimeout(180);
-    assert.deepEqual(await inspect(page), frozen);
+    // The walk-through card may move on while the field is paused; the measured state must not.
+    assert.deepEqual({ ...(await inspect(page)), coach: null }, { ...frozen, coach: null });
     await shot(page, speed === 0.6 ? 'coasting' : 'contracted');
   }
   checks.push('0.6c and 0.9c: Lorentz width, 8γ energy, x≈vt; pause freezes state');
@@ -160,6 +161,13 @@ try {
   s = await inspect(page);
   assert(s.paused && s.held.length === 0 && s.force === 0);
   checks.push('focus loss pauses and clears input');
+  // The free walk-through (#73): the preset, Pause, Reset, the right and the left push above complete it.
+  await page.waitForFunction(() => window.fieldView?.coach.seen.includes('free'), null, {
+    timeout: 10000,
+  });
+  checks.push(
+    'free walk-through: preset, pause, reset, right and left push done by real input, no Skip',
+  );
 
   // Real touch events, including cancellation, rather than a synthetic click.
   const mobile = await browser.newContext({
@@ -239,7 +247,12 @@ try {
       quiet = [];
     let held = null,
       heavyOpen = null,
-      legShot = false;
+      legShot = false,
+      gaugeSeen = false;
+    /** @type {Record<string, [string | null, string]>} the result card each scene opened with */
+    const results = {};
+    /** @type {number[]} legs whose mark-held burst ran over the line */
+    const bursts = [];
     const deadline = Date.now() + 170000;
     for (;;) {
       assert(Date.now() < deadline, 'night did not finish');
@@ -249,7 +262,13 @@ try {
           await p.keyboard.up(held);
           held = null;
         }
-        if (seen.at(-1) !== v.scene) seen.push(v.scene);
+        if (seen.at(-1) !== v.scene) {
+          seen.push(v.scene);
+          // The first scene says how to close it, the first choice that nothing moves until a press (#75).
+          if (v.scene === 'hut') assert.match(v.sceneText ?? '', /Press an answer/);
+          if (v.scene === 'stones') assert.match(v.sceneText ?? '', /A choice\. Nothing moves/);
+          results[v.scene] = [v.resultKind, v.resultText];
+        }
         if (['spill', 'ford', 'cut'].includes(v.scene)) {
           assert(!v.bannerShown, `banner over ${v.scene}`);
           heavyOpen = v.scene;
@@ -279,6 +298,11 @@ try {
           () => document.getElementById('l-lost')?.textContent === String(window.lineView?.fails),
         ),
       );
+      if (v.gauge) gaugeSeen = true;
+      if (v.burstLeg && !bursts.includes(v.burstLeg)) {
+        bursts.push(v.burstLeg);
+        if (shots && v.burstLeg === 1) await shot(p, 'line-held');
+      }
       if (v.leg === 3 && ford === 0) {
         assert.equal(v.target, 49);
         assert.match(
@@ -311,21 +335,49 @@ try {
       }
       await p.waitForTimeout(40);
     }
+    // The night walk-through (#74) counts the motor wound up, let go, the brake and a held mark: the driver's
+    // own keys complete it, with no click on Skip.
+    await p.waitForFunction(() => window.lineView?.coach.seen.includes('night'), null, {
+      timeout: 10000,
+    });
     const v = await line(p);
     await p.close();
-    return { seen, quiet, ending: v.sceneText ?? '', fails: v.fails, time: v.time };
+    return {
+      seen,
+      quiet,
+      results,
+      bursts,
+      gaugeSeen,
+      ending: v.sceneText ?? '',
+      fails: v.fails,
+      time: v.time,
+    };
   }
   const nightA = await night(1, 0, true),
     nightB = await night(0, 1, true);
   for (const n of [nightA, nightB]) {
     assert.deepEqual(n.seen, ['hut', 'stones', 'bell', 'spill', 'ford', 'cut', 'dawn']);
     assert.deepEqual(n.quiet, ['spill', 'ford', 'cut']);
+    // The success layer (#70-#72): result cards on the leg ends, one plain line on the heavy ones, the
+    // burst only after an ordinary held mark (the bell's answer opens the spill at once), the corner gauge.
+    const r = n.results;
+    assert.equal(r.hut[0], null);
+    assert.equal(r.spill[0], null);
+    assert(r.stones[0] === 'cleared' && /1 \/ 5/.test(r.stones[1]), `stones card ${r.stones}`);
+    assert(r.bell[0] === 'cleared' && /2 \/ 5/.test(r.bell[1]), `bell card ${r.bell}`);
+    assert(r.ford[0] === 'quiet' && /3 \/ 5/.test(r.ford[1]), `ford card ${r.ford}`);
+    assert(r.cut[0] === 'quiet' && /4 \/ 5/.test(r.cut[1]), `cut card ${r.cut}`);
+    assert(r.dawn[0] === 'dawn' && /Night clock/.test(r.dawn[1]), `dawn card ${r.dawn}`);
+    assert.deepEqual(n.bursts, [1]);
+    assert(n.gaugeSeen, 'no corner gauge while a leg ran');
   }
   assert(
     /heard a bell where no bell should be/.test(nightA.ending) && /never rang/.test(nightB.ending),
   );
   checks.push(
     `flood line: two nights with real keys (church + ford bell, ${nightA.time.toFixed(0)} t, ${nightA.fails} failures; mill + siren, ${nightB.time.toFixed(0)} t, ${nightB.fails} failures); 7 scenes in order, both endings, heavy scenes with no banner`,
+    'flood line walk-through: motor up, let go, brake and a held mark by the driver; the first scene and the first choice explain themselves',
+    'flood line: result cards on the 5 leg ends (held 1-2, a plain line on the heavy 3-4, first light with the clock), the burst after leg 1 only, the corner gauge while a leg runs',
   );
 
   // Phone, upright and sideways: touch only. Words 14 CSS px or more, targets 44 px or more, the plot over half the screen.
@@ -518,6 +570,25 @@ try {
     checks.push(
       `breather panel: omega 0.5 measured ${breath.omega.toFixed(5)}, energy ${breath.energy.toFixed(3)} (theory ${breath.energyTheory.toFixed(3)}), widest gap ${breath.separation.toFixed(3)} (theory ${breath.separationTheory.toFixed(3)}); omega 0.6 WASM ${c.omega} = native ${nativeOmega}`,
     );
+    // B4 (#76): the collisions walk-through is done by the runs above (run, a preset, the breather run).
+    await p.waitForFunction(() => window.coachViews?.collide.seen.includes('collide'), null, {
+      timeout: 10000,
+    });
+    // B5 (#77): the how-to page lists the three walk-throughs and what this tab has read; "Practise again"
+    // only forgets the lesson, so its cards run again the next time.
+    await p.locator('#observatory .howto-open').click();
+    assert(await p.locator('#howto').isVisible());
+    assert.equal(await p.locator('#howto .howto-lesson').count(), 3);
+    assert.equal(
+      await p.textContent('#howto [data-lesson="collide"] .howto-state'),
+      'read in this tab',
+    );
+    await p.locator('#howto [data-lesson="collide"] .howto-practise').click();
+    assert(await p.locator('#howto').isHidden());
+    assert.deepEqual((await p.evaluate(() => window.coachViews?.collide.seen)) ?? ['missing'], []);
+    checks.push(
+      'collisions walk-through done by the runs; how-to page lists 3 lessons with their read state, Practise again forgets one',
+    );
     for (const w of [1440, 1024]) {
       await p.setViewportSize({ width: w, height: 900 });
       await p.waitForTimeout(100);
@@ -629,8 +700,41 @@ try {
   assert.equal(await ja.getAttribute('html', 'lang'), 'ja');
   assert.equal(await ja.textContent('.edition'), '01 / 場の観測所');
   assert.equal(await ja.getAttribute('#mute', 'aria-label'), '音楽を消す');
-  assert.equal(await ja.getAttribute('#line', 'lang'), 'en');
+  // C4 (#81): the night is fully translated, so #line carries no English mark any more.
+  assert.equal(await ja.getAttribute('#line', 'lang'), null);
+  // C1 (#78): the entry card and free observation are Japanese and name their own language; the collisions
+  // panel waits for C5 and stays English.
+  assert.equal(await ja.textContent('#welcome-title'), '一夜。線の上の 5 つの turn。');
+  assert.equal(await ja.getAttribute('#welcome-title', 'lang'), 'ja');
+  assert.equal(await ja.textContent('#start'), '自由観測');
+  assert.equal(await ja.getAttribute('#observatory', 'lang'), null);
+  assert.equal(await ja.getAttribute('#collide', 'lang'), 'en');
+  await ja.locator('#start').click();
+  assert.equal(await ja.textContent('#state-label'), '一時停止中');
+  assert.equal(await ja.textContent('#pause'), '再開');
+  assert.equal(await ja.textContent('#force-label'), '惰性 · ε = 0');
+  assert.equal(await ja.getAttribute('#left', 'aria-label'), '左へ押す');
+  await ja.locator('#back-line').click();
+  // C2 (#79): the night's HUD and controls; the scenes wait for C3 and stay English.
+  await ja.locator('#line-start').click();
+  // The first mark is set when the hut scene is answered (src/line.c start_leg).
+  await ja.locator('#scene-options button').first().click();
+  assert.equal(await ja.textContent('#line-leg'), '区間 1 / 5 · 堰へ');
+  assert.equal(await ja.getAttribute('#line-leg', 'lang'), 'ja');
+  assert.equal(await ja.textContent('#line-goal'), 'turn を堰の印まで運び、止める。');
+  assert.equal(await ja.textContent('#l-motor'), '停止');
+  assert.equal(await ja.textContent('[data-motor=down] span'), '谷を下る');
+  assert.equal(await ja.textContent('#line-restart'), '夜をやり直す');
   await ja.locator('#lang').click();
+  assert.equal(await ja.textContent('#line-leg'), 'LEG 1 / 5 · TO THE WEIR');
+  assert.equal(
+    await ja.textContent('#line-goal'),
+    'Bring the turn to the weir mark and let it stand still.',
+  );
+  assert.equal(await ja.textContent('#l-motor'), 'stopped');
+  await ja.locator('#line-leave').click();
+  assert.equal(await ja.textContent('#welcome-title'), 'One night. Five turns of the line.');
+  assert.equal(await ja.textContent('#state-label'), 'Paused');
   assert.equal(await ja.getAttribute('html', 'lang'), 'en');
   assert.equal(await ja.textContent('.edition'), '01 / FIELD OBSERVATORY');
   assert.equal(await ja.getAttribute('#line', 'lang'), null);
@@ -643,7 +747,34 @@ try {
   assert.equal(await ja.getAttribute('html', 'lang'), 'en');
   await ja.close();
   checks.push(
-    'languages: ?lang=ja words the masthead and footer, untranslated panels are lang="en", the switch returns to English, nothing is stored',
+    'languages: ?lang=ja words the masthead, footer, entry card and free observation (C1), the night HUD and controls (C2), untranslated panels are lang="en", the switch returns to English, nothing is stored',
+  );
+
+  // C3 (#80): the scenes in Japanese, one to one with the English (speakers, lines, answers, notes); a scene left
+  // open is drawn again in the new language and still waits for its answer.
+  const story = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  track(story);
+  await story.goto(`${url}?lang=ja`);
+  await story.waitForFunction(() => {
+    const button = document.getElementById('line-start');
+    return button instanceof HTMLButtonElement && !button.disabled;
+  });
+  await story.locator('#line-start').click();
+  let sv = await line(story);
+  assert.deepEqual(sv.untranslated, []);
+  assert.equal(sv.scene, 'hut');
+  assert.equal(await story.textContent('#scene-title'), '中継小屋、夜の十時');
+  assert.equal(await story.getAttribute('#scene', 'lang'), 'ja');
+  assert.match(sv.sceneText ?? '', /^エイダ ダムがしゃべってる/);
+  assert.equal(await story.textContent('#scene-options button'), '最初の turn を送る');
+  await story.locator('#lang').click();
+  sv = await line(story);
+  assert.equal(await story.textContent('#scene-title'), 'The relay hut, ten at night');
+  assert.equal(sv.scene, 'hut');
+  assert(sv.paused, 'the scene still waits for its answer');
+  await story.close();
+  checks.push(
+    'scenes in Japanese: one to one with the English (untranslated 0), speakers in katakana, redrawn in place on the switch',
   );
 
   const fallback = await browser.newPage({ viewport: { width: 1280, height: 900 } });
