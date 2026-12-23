@@ -719,7 +719,8 @@
   .line-top {
     position: absolute;
     left: 18px;
-    right: 18px;
+    /* Room for the corner gauge (web/celebrate.mjs gaugeBox: 86 px from the right edge), so it never covers the goal. */
+    right: 100px;
     top: 12px;
     pointer-events: none;
   }
@@ -973,6 +974,69 @@
     margin: 0;
     line-height: 1.45;
   }
+  /* The result card on a leg-end scene (#72): green for a held leg, gold at first light, one grey line on a heavy scene. */
+  #scene-result {
+    margin: 0 0 12px;
+    flex: none;
+  }
+  #scene-result.cleared,
+  #scene-result.dawn {
+    padding: 10px 14px;
+    border: 2px solid #9fe0a8;
+    border-radius: 6px;
+    background: #102419;
+  }
+  #scene-result.dawn {
+    border-color: var(--amber);
+    background: #241b10;
+  }
+  #scene-result .result-head {
+    margin: 0;
+    font-size: clamp(22px, 4.5vw, 32px);
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    color: #d9ffdf;
+    text-shadow: 0 2px 0 #06110c;
+  }
+  #scene-result.dawn .result-head {
+    color: #ffe2b8;
+  }
+  #scene-result .result-pips {
+    margin: 4px 0 8px;
+    font-size: 18px;
+    letter-spacing: 6px;
+    color: #9fe0a8;
+  }
+  #scene-result dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 4px 14px;
+    margin: 0;
+  }
+  #scene-result dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+  }
+  #scene-result .res-label {
+    color: var(--muted);
+  }
+  #scene-result .res-value {
+    margin: 0;
+    font-family: ui-monospace, monospace;
+    color: #e6edf2;
+  }
+  #scene-result .cost .res-label,
+  #scene-result .cost .res-value {
+    color: #ffb38a;
+  }
+  #scene-result.quiet {
+    font-size: 14px;
+    color: #b9c2c9;
+    border-left: 2px solid #4b5c69;
+    padding-left: 10px;
+  }
   body[data-mode="entry"] .line-side {
     opacity: 0.55;
   }
@@ -1042,7 +1106,10 @@
     main {
       padding: 0;
     }
+    /* Back to the two columns even under 720 px wide (667x375): stacked, the side overflowed the
+       100svh line and the footer was drawn over the motor buttons (#84). */
     #line {
+      display: grid;
       grid-template-columns: minmax(0, 62vw) 1fr;
       gap: 10px;
       margin: 0;
@@ -1213,4 +1280,106 @@
 
 [hidden] {
   display: none;
+}
+/* The first-time walk-through cards (#73-#75, docs/tutorial.md): a finger, the step, n/m and Skip. */
+.coach {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 2px solid #ffe27a;
+  border-radius: 8px;
+  background: #101d2bf2;
+  color: #fffbe6;
+  pointer-events: auto;
+  max-width: 560px;
+}
+.coach[hidden] {
+  display: none;
+}
+.coach[data-kind="note"] {
+  border-color: #81e1f4;
+}
+.coach-finger {
+  font-size: 24px;
+  line-height: 1;
+  color: #ffe27a;
+}
+.coach-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.coach-count {
+  font-size: 14px;
+  color: var(--muted);
+}
+.coach-skip {
+  grid-column: 3;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+}
+.coach-target {
+  outline: 3px solid #ffe27a;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coach-target {
+    animation: coach-pulse 1.2s ease-in-out infinite;
+  }
+}
+@keyframes coach-pulse {
+  50% {
+    outline-color: #ffe27a33;
+  }
+}
+.scene-hint {
+  font-size: 15px;
+  color: #ffe27a;
+  border-left: 2px solid #ffe27a;
+  padding-left: 10px;
+}
+/* The how-to-play page (#77): a dialog over the page; every word 14 px or more, every button 44 px. */
+#howto {
+  max-width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f1a24;
+  color: #e6edf2;
+}
+#howto::backdrop {
+  background: #000b;
+}
+.howto-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#howto .howto-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.howto-lead,
+.howto-lesson li {
+  font-size: 14px;
+  line-height: 1.5;
+}
+#howto .howto-lesson h3 {
+  margin: 14px 0 4px;
+  font-size: 16px;
+  color: var(--amber);
+}
+.howto-state {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.howto-state.read {
+  color: #9fe0a8;
 }
