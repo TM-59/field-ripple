@@ -1,4 +1,5 @@
 import { BgmPlayer, cue } from './bgm.mjs';
+import { BURST_SECONDS, drawBurst, drawFrame, drawGauge, gaugeBox } from './celebrate.mjs';
 import { initCollide } from './collide.mjs';
 import createField from './field.mjs';
 import { getLang, obs, onLang, setLang, startLang } from './i18n.mjs';
@@ -363,6 +364,13 @@ let ls = null;
 let linePaused = true,
   lineAcc = 0,
   shownScene = -2;
+// The success layer (web/celebrate.mjs): when the mark-held burst started, for which leg, and whether the
+// banner was up on the frame before (the burst starts once, when the banner first shows over the line).
+let burstAt = -BURST_SECONDS,
+  burstLeg = 0,
+  bannerSeen = false;
+/** @type {{ x: number, y: number, w: number, h: number } | null} where the corner gauge was last drawn */
+let gaugeAt = null;
 // ?rate=2..4 runs the night faster (for the local smoke check); the solver steps are the same.
 const lineRate = Math.max(
   1,
@@ -609,6 +617,8 @@ function lineReset(run) {
   ls = lineRead();
   shownScene = -2;
   heavyLog.length = 0;
+  burstAt = -BURST_SECONDS;
+  bannerSeen = false;
   lineHeld.clear();
   linePointers.clear();
   lineAcc = 0;
@@ -660,6 +670,9 @@ function showScene() {
       bannerShown: !$('line-banner').hidden,
     });
   $('scene-title').textContent = s.title;
+  $('scene-result')?.remove();
+  const result = legResult(s);
+  if (result) $('scene-title').after(result);
   const text = $('scene-text');
   text.replaceChildren();
   const lines = s.endings
@@ -696,6 +709,57 @@ function showScene() {
   box.scrollTop = 0;
   const first = options.firstElementChild;
   if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+}
+/** The scenes that open where a leg ends (src/line.c clear_leg); the spill opens from an answer instead. */
+const LEG_END_SCENES = ['stones', 'bell', 'ford', 'cut', 'dawn'];
+/**
+ * The result card on top of a leg-end scene (#72): the leg held in large type, five pips, the cell left,
+ * then the failures (the outcome) and the time in the red (a resource), amber when they are not 0. First
+ * light adds the night clock. A heavy scene gets one plain grey line and nothing green or gold.
+ * @param {Scene} s
+ */
+function legResult(s) {
+  if (!ls || !LEG_END_SCENES.includes(s.id)) return null;
+  const box = document.createElement('div');
+  box.id = 'scene-result';
+  box.lang = getLang();
+  const n = String(Math.min(ls.leg, 5));
+  if (s.heavy) {
+    box.className = 'quiet';
+    box.textContent = obs('res-reached').replace('{n}', n);
+    return box;
+  }
+  const dawn = s.id === 'dawn';
+  box.className = dawn ? 'dawn' : 'cleared';
+  const head = document.createElement('p');
+  head.className = 'result-head';
+  head.textContent = dawn ? obs('res-dawn') : obs('res-leg').replace('{n}', n);
+  const pips = document.createElement('p');
+  pips.className = 'result-pips';
+  pips.setAttribute('aria-hidden', 'true');
+  pips.textContent = '●'.repeat(Number(n)) + '○'.repeat(5 - Number(n));
+  const list = document.createElement('dl');
+  /** @type {[string, string, string, boolean][]} icon, label key, value, cost */
+  const rows = [
+    ['◔', 'res-cell', ls.charge.toFixed(2), false],
+    ['✕', 'res-fails', String(ls.fails), ls.fails > 0],
+    ['▼', 'res-red', `${ls.red.toFixed(0)} t`, ls.red > 0],
+  ];
+  if (dawn) rows.push(['◷', 'res-clock', `${ls.time.toFixed(0)} t`, false]);
+  for (const [icon, key, value, cost] of rows) {
+    const row = document.createElement('div');
+    if (cost) row.className = 'cost';
+    const dt = document.createElement('dt');
+    dt.className = 'res-label';
+    dt.textContent = `${icon} ${obs(key)}`;
+    const dd = document.createElement('dd');
+    dd.className = 'res-value';
+    dd.textContent = value;
+    row.append(dt, dd);
+    list.append(row);
+  }
+  box.append(head, pips, list);
+  return box;
 }
 /** @param {number} option */
 function lineAnswer(option) {
@@ -766,7 +830,8 @@ function lineUpdate() {
   $('l-red').textContent = ls.red.toFixed(0);
   $('l-lost').textContent = String(ls.fails);
   const banner = $('line-banner');
-  banner.hidden = !ls.banner || ls.scene >= 0;
+  // A held mark is shown by the burst over the whole line (web/celebrate.mjs), not by the small banner.
+  banner.hidden = !ls.banner || ls.banner === 1 || ls.scene >= 0;
   banner.textContent =
     [
       '',
@@ -786,6 +851,10 @@ function lineUpdate() {
     sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
     goalText: goal,
     callText: call,
+    resultKind: $('scene-result')?.className ?? null,
+    resultText: $('scene-result')?.textContent ?? '',
+    burstLeg: performance.now() / 1000 - burstAt <= BURST_SECONDS ? burstLeg : 0,
+    gauge: gaugeAt,
   };
 }
 /** @param {number} seconds */
@@ -982,6 +1051,46 @@ function lineDraw() {
   if (Math.abs(arrow) > 2) {
     seg(px, ly - 10, px + arrow, ly - 10, '#e6edf2', 2);
   }
+  drawLineMoments(c, w, h, px, ly - 10);
+}
+/**
+ * The Flood Line's layer of success and progress (web/celebrate.mjs, docs/feedback.md): the motor or
+ * red-cell frame and the corner gauge while a leg is run, then the mark-held burst over the whole line.
+ * @param {CanvasRenderingContext2D} c
+ * @param {number} w
+ * @param {number} h
+ * @param {number} mx the turn on the line (it stands on the mark it has just held)
+ * @param {number} my
+ */
+function drawLineMoments(c, w, h, mx, my) {
+  if (!ls) return;
+  const now = performance.now() / 1000,
+    running = mode === 'line' && !lineDone() && ls.scene < 0;
+  if (running) {
+    const motor = !linePaused && Math.abs(ls.motor) > 0.02 && ls.drift <= 0;
+    drawFrame(c, w, h, motor ? 'motor' : ls.charge < ls.redLine ? 'red' : null, now);
+    drawGauge(c, w, {
+      charge: ls.charge,
+      redLine: ls.redLine,
+      remaining: ls.remaining,
+      span: Math.abs(ls.target - ls.from),
+      vRead: ls.vRead,
+      held: ls.held,
+      holdNeed: ls.holdNeed,
+      leak: ls.leak,
+      leg: ls.leg,
+    });
+    gaugeAt = gaugeBox(w);
+  } else gaugeAt = null;
+  const held = ls.banner === 1 && ls.scene < 0;
+  // A scene takes the whole line: a burst still running stops rather than play on behind it or after it.
+  if (ls.scene >= 0) burstAt = -BURST_SECONDS;
+  if (held && !bannerSeen) {
+    burstAt = now;
+    burstLeg = ls.leg;
+  }
+  bannerSeen = held;
+  drawBurst(c, { w, h, mx, my }, now - burstAt, burstLeg);
 }
 for (const button of buttonsOf('[data-motor]')) {
   const name = button.dataset.motor;
@@ -1057,6 +1166,9 @@ onLang((lang) => {
   langButton.lang = lang === 'en' ? 'ja' : 'en';
   langButton.setAttribute('aria-label', obs('lang-label'));
   setMuted(muted);
+  // The result card of an open scene is redrawn in the new language (the scene's own words wait for C3/C4).
+  const card = document.getElementById('scene-result');
+  if (card && ls && ls.scene >= 0) card.replaceWith(legResult(SCENES[ls.scene]) ?? card);
 });
 langButton.onclick = () => setLang(getLang() === 'en' ? 'ja' : 'en');
 setLang(startLang());
