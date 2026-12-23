@@ -160,6 +160,11 @@ try {
   s = await inspect(page);
   assert(s.paused && s.held.length === 0 && s.force === 0);
   checks.push('focus loss pauses and clears input');
+  // The free walk-through (#73): the preset, Pause, Reset, the right and the left push above complete it.
+  await page.waitForFunction(() => window.fieldView?.coach.seen.includes('free'), null, {
+    timeout: 10000,
+  });
+  checks.push('free walk-through: preset, pause, reset, right and left push done by real input, no Skip');
 
   // Real touch events, including cancellation, rather than a synthetic click.
   const mobile = await browser.newContext({
@@ -249,7 +254,12 @@ try {
           await p.keyboard.up(held);
           held = null;
         }
-        if (seen.at(-1) !== v.scene) seen.push(v.scene);
+        if (seen.at(-1) !== v.scene) {
+          seen.push(v.scene);
+          // The first scene says how to close it, the first choice that nothing moves until a press (#75).
+          if (v.scene === 'hut') assert.match(v.sceneText ?? '', /Press an answer/);
+          if (v.scene === 'stones') assert.match(v.sceneText ?? '', /A choice\. Nothing moves/);
+        }
         if (['spill', 'ford', 'cut'].includes(v.scene)) {
           assert(!v.bannerShown, `banner over ${v.scene}`);
           heavyOpen = v.scene;
@@ -311,6 +321,11 @@ try {
       }
       await p.waitForTimeout(40);
     }
+    // The night walk-through (#74) counts the motor wound up, let go, the brake and a held mark: the driver's
+    // own keys complete it, with no click on Skip.
+    await p.waitForFunction(() => window.lineView?.coach.seen.includes('night'), null, {
+      timeout: 10000,
+    });
     const v = await line(p);
     await p.close();
     return { seen, quiet, ending: v.sceneText ?? '', fails: v.fails, time: v.time };
@@ -326,6 +341,7 @@ try {
   );
   checks.push(
     `flood line: two nights with real keys (church + ford bell, ${nightA.time.toFixed(0)} t, ${nightA.fails} failures; mill + siren, ${nightB.time.toFixed(0)} t, ${nightB.fails} failures); 7 scenes in order, both endings, heavy scenes with no banner`,
+    'flood line walk-through: motor up, let go, brake and a held mark by the driver; the first scene and the first choice explain themselves',
   );
 
   // Phone, upright and sideways: touch only. Words 14 CSS px or more, targets 44 px or more, the plot over half the screen.
