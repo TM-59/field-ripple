@@ -45,3 +45,24 @@
 `make smoke` の「free walk-through: preset, pause, reset, right and left push done by real input, no Skip」と
 「flood line walk-through: motor up, let go, brake and a held mark by the driver; the first scene and the first choice explain themselves」。
 どちらも Skip を押さず、自動操作の実際のキーとクリックだけで導入が最後まで進むことを確かめる。
+
+## 衝突とブリーザー(B4 #76、札は `#collide-coach`、「今の場」の見出しの下)
+
+入口の「衝突とブリーザー」から開いた時に出る(自由観測の札は出さない)。進む条件は `window.collideView`(src/pair_web.c の値)から数える。
+
+| 段 | 光らせる物                | 進む条件                                   | 教えること                                                       |
+| -- | ------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
+| 1  | 走らせる                  | 走りが動いた(`running`)                   | キンクと反キンクが通り抜け、ずれは走りの後に理論と並べて測る     |
+| 2  | 速さの選択                | 2 つの組で v が 0.5 以外になった           | どの選択も厳密解から始め直す。遅い組ほど大きくずれる             |
+| 3  | ブリーザー                | `mode` が 1 になった                       | しきいより遅いと離れず ω で呼吸する。ω は φ(0, t) のゼロ交差から |
+| 4  | 厳密解との最大のずれ      | ブリーザーが走った                         | ずれは格子そのものの誤差(v = 0.5 で約 0.1 rad)で新しい物理ではない |
+
+新しい物理・人物・物語・点数は足さない。
+
+## 遊び方の頁(B5 #77)
+
+入口と自由観測の「? 遊び方」が開く dialog に、3 つの導入(自由観測・The Flood Line・衝突とブリーザー)の段の全文と、このタブで読んだかを並べる。
+「もう一度練習」はその導入を読んでいないことにするだけで、次にその画面を開いた時に札が最初の段から出る(数えた操作も空に戻す)。
+C の場・夜・衝突の値には触れず、何も保存しない(新しいタブは未読から)。練習の結果は物語の進みや場の配列に混ざらない(札は数えるだけ)。
+
+`make smoke` の「collisions walk-through done by the runs; how-to page lists 3 lessons with their read state, Practise again forgets one」が確かめる。
