@@ -608,6 +608,8 @@ try {
   await ja.locator('#back-line').click();
   // C2 (#79): the night's HUD and controls; the scenes wait for C3 and stay English.
   await ja.locator('#line-start').click();
+  // The first mark is set when the hut scene is answered (src/line.c start_leg).
+  await ja.locator('#scene-options button').first().click();
   assert.equal(await ja.textContent('#line-leg'), '区間 1 / 5 · 堰へ');
   assert.equal(await ja.getAttribute('#line-leg', 'lang'), 'ja');
   assert.equal(await ja.textContent('#line-goal'), 'turn を堰の印まで運び、止める。');
