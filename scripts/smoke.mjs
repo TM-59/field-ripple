@@ -164,7 +164,9 @@ try {
   await page.waitForFunction(() => window.fieldView?.coach.seen.includes('free'), null, {
     timeout: 10000,
   });
-  checks.push('free walk-through: preset, pause, reset, right and left push done by real input, no Skip');
+  checks.push(
+    'free walk-through: preset, pause, reset, right and left push done by real input, no Skip',
+  );
 
   // Real touch events, including cancellation, rather than a synthetic click.
   const mobile = await browser.newContext({
