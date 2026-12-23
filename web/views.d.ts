@@ -120,6 +120,8 @@ interface Window {
   fieldView?: FieldView;
   lineView?: LineView;
   collideView?: CollideView;
+  /** The three walk-throughs (web/coach.mjs view()), for scripts/smoke.mjs. */
+  coachViews?: { free: CoachView; night: CoachView; collide: CoachView };
   /** The music player (web/bgm.mjs) for scripts/bgm-smoke.mjs. */
   musicView?: BgmView;
   /** Common test hook of the playability gate (project-context rules/playability.json). */
