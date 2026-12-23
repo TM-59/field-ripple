@@ -585,7 +585,10 @@ try {
     );
     await p.locator('#howto [data-lesson="collide"] .howto-practise').click();
     assert(await p.locator('#howto').isHidden());
-    assert.deepEqual((await p.evaluate(() => window.coachViews?.collide.seen)) ?? ['missing'], []);
+    // coachViews is written once per frame: wait for the frame after the click.
+    await p.waitForFunction(() => window.coachViews?.collide.seen.length === 0, null, {
+      timeout: 5000,
+    });
     checks.push(
       'collisions walk-through done by the runs; how-to page lists 3 lessons with their read state, Practise again forgets one',
     );
