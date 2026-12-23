@@ -72,6 +72,8 @@ interface LineView extends Omit<LineState, 'scene'> {
   sceneText: string | null;
   goalText: string;
   callText: string;
+  /** scenes whose Japanese does not match the English one to one (empty: all translated) */
+  untranslated: string[];
 }
 
 /** The C values of the collision lab (src/pair_web.c), by name. */
