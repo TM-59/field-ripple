@@ -68,7 +68,7 @@ bench: bench_field
 	./bench_field
 
 web: dist/field.mjs
-	cp web/index.html web/style.css web/app.mjs web/collide.mjs web/bgm.mjs web/i18n.mjs web/celebrate.mjs dist/
+	cp web/index.html web/style.css web/app.mjs web/collide.mjs web/bgm.mjs web/i18n.mjs web/celebrate.mjs web/coach.mjs dist/
 	mkdir -p dist/bgm
 	cp web/bgm/* dist/bgm/
 	mkdir -p dist/assets
