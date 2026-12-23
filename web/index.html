@@ -10,11 +10,11 @@
 </head>
 <body>
   <header class="masthead">
-    <a class="brand" href="./" aria-label="Field Ripple home"><span class="brand-mark">∿</span> FIELD RIPPLE</a>
-    <span class="header-end"><span class="edition">01 / FIELD OBSERVATORY</span><button type="button" id="mute" aria-pressed="false" aria-label="Mute music" title="Music on · M mutes">♪</button></span>
+    <a class="brand" href="./" aria-label="Field Ripple home" data-i18n-aria="home"><span class="brand-mark">∿</span> FIELD RIPPLE</a>
+    <span class="header-end"><span class="edition" data-i18n="edition">01 / FIELD OBSERVATORY</span><button type="button" id="lang" lang="ja" aria-label="Switch the observatory to Japanese">日本語</button><button type="button" id="mute" aria-pressed="false" aria-label="Mute music" title="Music on · M mutes">♪</button></span>
   </header>
   <main>
-    <section id="line" aria-labelledby="line-title">
+    <section id="line" aria-labelledby="line-title" data-i18n-fallback>
       <div class="line-stage">
         <canvas id="line-plot" role="img" aria-label="The Flood Line. Top: the field around the turn, phi in radians and energy density. Bottom: the whole line with its marks, the next mark in green and the turn as a cyan dot."></canvas>
         <div class="line-top"><p id="line-leg" class="eyebrow">LEG 1 / 5</p><h1 id="line-title">The Flood Line</h1><p id="line-goal" role="status">Bring the turn to the weir mark.</p><p id="line-call" aria-live="polite"></p></div>
@@ -44,7 +44,7 @@
         <p class="line-help">Hold ← / → (or A / D). Space pauses. Units: c = 1; the solver is the same C as the observatory.</p>
       </div>
     </section>
-    <section id="observatory" hidden aria-labelledby="lab-title">
+    <section id="observatory" hidden aria-labelledby="lab-title" data-i18n-fallback>
       <div class="lab-heading">
         <div><p class="eyebrow">EXPERIMENT 01 / SINE-GORDON</p><h1 id="lab-title">The travelling kink</h1><p>One field. Two vacua. A particle between them.</p></div>
         <div class="lab-actions"><button type="button" id="back-line">← The flood line</button><div class="live-state"><span id="status-lamp"></span><span id="state-label" role="status">Paused</span></div></div>
@@ -115,10 +115,10 @@
         <p class="model-note collide-note">Units are dimensionless, c = 1; grid Δx = 0.1, Δt = 0.05. The shift is fitted from the centres (|φ| = π) while they are at least 16 apart; ω from the zero crossings of φ(0, t). The gap to the exact formula is the grid's own error: about 0.1 rad at v = 0.5 and four times smaller on a grid twice as fine. See the theory handbook, page 6.</p>
       </section>
     </section>
-    <p id="art-warning" hidden>Observatory illustration unavailable. All measurements and controls remain available.</p>
-    <noscript>This observatory needs JavaScript and WebAssembly. The repository also provides a C terminal version.</noscript>
+    <p id="art-warning" hidden data-i18n-fallback>Observatory illustration unavailable. All measurements and controls remain available.</p>
+    <noscript data-i18n-fallback>This observatory needs JavaScript and WebAssembly. The repository also provides a C terminal version.</noscript>
   </main>
-  <footer><span>FIELD RIPPLE / A SCALAR FIELD EXPERIMENT</span><span>NO SAVES · NO EXTERNAL REQUESTS</span></footer>
+  <footer><span data-i18n="foot-name">FIELD RIPPLE / A SCALAR FIELD EXPERIMENT</span><span data-i18n="foot-note">NO SAVES · NO EXTERNAL REQUESTS</span></footer>
   <script type="module" src="./app.mjs"></script>
 </body>
 </html>
