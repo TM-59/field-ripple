@@ -676,7 +676,8 @@ try {
   assert.equal(await ja.getAttribute('html', 'lang'), 'ja');
   assert.equal(await ja.textContent('.edition'), '01 / 場の観測所');
   assert.equal(await ja.getAttribute('#mute', 'aria-label'), '音楽を消す');
-  assert.equal(await ja.getAttribute('#line', 'lang'), 'en');
+  // C4 (#81): the night is fully translated, so #line carries no English mark any more.
+  assert.equal(await ja.getAttribute('#line', 'lang'), null);
   // C1 (#78): the entry card and free observation are Japanese and name their own language; the collisions
   // panel waits for C5 and stays English.
   assert.equal(await ja.textContent('#welcome-title'), '一夜。線の上の 5 つの turn。');
