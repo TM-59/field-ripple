@@ -609,6 +609,33 @@ try {
     'languages: ?lang=ja words the masthead and footer, untranslated panels are lang="en", the switch returns to English, nothing is stored',
   );
 
+  // C3 (#80): the scenes in Japanese, one to one with the English (speakers, lines, answers, notes); a scene left
+  // open is drawn again in the new language and still waits for its answer.
+  const story = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  track(story);
+  await story.goto(`${url}?lang=ja`);
+  await story.waitForFunction(() => {
+    const button = document.getElementById('line-start');
+    return button instanceof HTMLButtonElement && !button.disabled;
+  });
+  await story.locator('#line-start').click();
+  let sv = await line(story);
+  assert.deepEqual(sv.untranslated, []);
+  assert.equal(sv.scene, 'hut');
+  assert.equal(await story.textContent('#scene-title'), '中継小屋、夜の十時');
+  assert.equal(await story.getAttribute('#scene', 'lang'), 'ja');
+  assert.match(sv.sceneText ?? '', /^エイダ ダムがしゃべってる/);
+  assert.equal(await story.textContent('#scene-options button'), '最初の turn を送る');
+  await story.locator('#lang').click();
+  sv = await line(story);
+  assert.equal(await story.textContent('#scene-title'), 'The relay hut, ten at night');
+  assert.equal(sv.scene, 'hut');
+  assert(sv.paused, 'the scene still waits for its answer');
+  await story.close();
+  checks.push(
+    'scenes in Japanese: one to one with the English (untranslated 0), speakers in katakana, redrawn in place on the switch',
+  );
+
   const fallback = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   track(fallback, { fallback: true });
   await fallback.route('**/assets/**', (route) => route.fulfill({ status: 404, body: '' }));
