@@ -1,5 +1,8 @@
 // Collisions and breathers (src/pair_web.c over src/pair.c and the unchanged src/field.c).
 // Every number and every drawn curve comes from C through the _pw_ entry points; JavaScript only draws and holds the controls.
+// C5 (#82): the words come from the dictionary (web/i18n.mjs); formulas, symbols and the C numbers stay as they are.
+import { onLang, say } from './i18n.mjs';
+
 /** @param {string} id */
 const $ = (id) => {
   const element = document.getElementById(id);
@@ -275,24 +278,27 @@ export function initCollide(field) {
     const s = read();
     $('c-clock').textContent = `t = ${s.time.toFixed(1)}`;
     $as('c-energy', HTMLOutputElement).value = s.energy.toFixed(3);
-    $('c-energy-theory').textContent =
-      mode === 0
-        ? `theory 16γ = ${s.energyTheory.toFixed(3)}`
-        : `theory 16√(1−ω²) = ${s.energyTheory.toFixed(3)}`;
+    say($('c-energy-theory'), mode === 0 ? 'k-energy-pair' : 'k-energy-breather', {
+      e: s.energyTheory.toFixed(3),
+    });
     $as('c-momentum', HTMLOutputElement).value =
       Math.abs(s.momentum) < 5e-10 ? '0.000' : s.momentum.toExponential(1);
     $as('c-gap', HTMLOutputElement).value = s.gap.toFixed(3);
     if (mode === 0) {
-      $('c-a-name').textContent = 'SHIFT, MEASURED';
-      $as('c-a', HTMLOutputElement).value = s.done ? fmt(s.shift, 4) : 'after the run';
-      $('c-a-theory').textContent = `theory 2√(1−v²) ln(1/v) = ${s.shiftTheory.toFixed(4)}`;
+      say($('c-a-name'), 'k-shift');
+      if (s.done) $as('c-a', HTMLOutputElement).value = fmt(s.shift, 4);
+      else say($('c-a'), 'k-after');
+      say($('c-a-theory'), 'k-shift-theory', { s: s.shiftTheory.toFixed(4) });
     } else {
-      $('c-a-name').textContent = 'ω, MEASURED';
+      say($('c-a-name'), 'k-omega');
       $as('c-a', HTMLOutputElement).value = fmt(s.omega, 4);
-      $('c-a-theory').textContent =
-        `set ω = ${s.omegaTheory.toFixed(2)}; widest gap ${s.separation.toFixed(2)} (theory ${s.separationTheory.toFixed(2)})`;
+      say($('c-a-theory'), 'k-omega-theory', {
+        w: s.omegaTheory.toFixed(2),
+        g: s.separation.toFixed(2),
+        t: s.separationTheory.toFixed(2),
+      });
     }
-    $('collide-run').textContent = s.done ? 'Run again' : running ? 'Pause' : 'Run';
+    say($('collide-run'), s.done ? 'k-again' : running ? 'k-pause' : 'k-run');
     window.collideView = { ...s, running, mode, param };
     drawPlot();
     drawMap(s);
@@ -319,7 +325,7 @@ export function initCollide(field) {
     mode = m;
     for (const b of buttonsOf('[data-collide-mode]'))
       b.classList.toggle('active', Number(b.dataset.collideMode) === m);
-    $('collide-param-name').textContent = m === 0 ? 'Speed of each, v' : 'Angular frequency, ω';
+    say($('collide-param-name'), m === 0 ? 'k-param-v' : 'k-param-w');
     $as('collide-param', HTMLInputElement).min = String(RANGE[m][0]);
     $as('collide-param', HTMLInputElement).max = String(RANGE[m][1]);
     $('collide-presets').replaceChildren(
@@ -372,6 +378,11 @@ export function initCollide(field) {
     running = false;
   });
   setMode(0);
+  // The words follow the language switch; the run, the curves and the numbers stay the same.
+  onLang(() => {
+    say($('collide-param-name'), mode === 0 ? 'k-param-v' : 'k-param-w');
+    update();
+  });
   requestAnimationFrame(frame);
   return {
     update,
