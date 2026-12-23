@@ -708,7 +708,8 @@ try {
   assert.equal(await ja.getAttribute('#welcome-title', 'lang'), 'ja');
   assert.equal(await ja.textContent('#start'), '自由観測');
   assert.equal(await ja.getAttribute('#observatory', 'lang'), null);
-  assert.equal(await ja.getAttribute('#collide', 'lang'), 'en');
+  // C5 (#82): the collisions panel is translated too, so it carries no English mark.
+  assert.equal(await ja.getAttribute('#collide', 'lang'), null);
   await ja.locator('#start').click();
   assert.equal(await ja.textContent('#state-label'), '一時停止中');
   assert.equal(await ja.textContent('#pause'), '再開');
