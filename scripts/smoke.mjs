@@ -333,6 +333,7 @@ try {
   const phones = [
     [375, 812, 'line-mobile'],
     [812, 375, null],
+    [667, 375, null],
   ];
   for (const [w, h, name] of phones) {
     const ctx = await browser.newContext({
@@ -350,6 +351,18 @@ try {
     });
     await p.locator('#line-start').tap();
     await p.locator('#scene-options button').first().tap();
+    // The footer lines stay clear of the motor buttons (#84: at 667x375 they were drawn over "Up the valley").
+    const crossed = await p.evaluate(() =>
+      [...document.querySelectorAll('footer span')].flatMap((s) => {
+        const a = s.getBoundingClientRect();
+        return [...document.querySelectorAll('.line-controls .hold')]
+          .map((h) => h.getBoundingClientRect())
+          .some((h) => a.left < h.right && h.left < a.right && a.top < h.bottom && h.top < a.bottom)
+          ? [(s.textContent ?? '').trim().slice(0, 20)]
+          : [];
+      }),
+    );
+    assert.deepEqual(crossed, [], `footer over the motor buttons at ${w}x${h}`);
     const b = await boxOf(p.locator('[data-motor=down]'));
     const cdp = await ctx.newCDPSession(p);
     await cdp.send('Input.dispatchTouchEvent', {
@@ -412,7 +425,7 @@ try {
     if (name) await shot(p, name);
     await ctx.close();
     checks.push(
-      `${w}x${h} touch: hold moves the turn; words >=14 px, targets >=44 px, plot ${(m.area * 100).toFixed(0)} % of the screen`,
+      `${w}x${h} touch: footer clear of the motor; hold moves the turn; words >=14 px, targets >=44 px, plot ${(m.area * 100).toFixed(0)} % of the screen`,
     );
   }
 
