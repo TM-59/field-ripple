@@ -1269,3 +1269,64 @@
 [hidden] {
   display: none;
 }
+/* The first-time walk-through cards (#73-#75, docs/tutorial.md): a finger, the step, n/m and Skip. */
+.coach {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 2px solid #ffe27a;
+  border-radius: 8px;
+  background: #101d2bf2;
+  color: #fffbe6;
+  pointer-events: auto;
+  max-width: 560px;
+}
+.coach[hidden] {
+  display: none;
+}
+.coach[data-kind="note"] {
+  border-color: #81e1f4;
+}
+.coach-finger {
+  font-size: 24px;
+  line-height: 1;
+  color: #ffe27a;
+}
+.coach-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.coach-count {
+  font-size: 14px;
+  color: var(--muted);
+}
+.coach-skip {
+  grid-column: 3;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+}
+.coach-target {
+  outline: 3px solid #ffe27a;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coach-target {
+    animation: coach-pulse 1.2s ease-in-out infinite;
+  }
+}
+@keyframes coach-pulse {
+  50% {
+    outline-color: #ffe27a33;
+  }
+}
+.scene-hint {
+  font-size: 15px;
+  color: #ffe27a;
+  border-left: 2px solid #ffe27a;
+  padding-left: 10px;
+}

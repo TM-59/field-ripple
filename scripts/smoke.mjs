@@ -129,7 +129,8 @@ try {
     assert(Math.abs(s.position - speed * s.time) < 0.1);
     const frozen = await inspect(page);
     await page.waitForTimeout(180);
-    assert.deepEqual(await inspect(page), frozen);
+    // The walk-through card may move on while the field is paused; the measured state must not.
+    assert.deepEqual({ ...(await inspect(page)), coach: null }, { ...frozen, coach: null });
     await shot(page, speed === 0.6 ? 'coasting' : 'contracted');
   }
   checks.push('0.6c and 0.9c: Lorentz width, 8γ energy, x≈vt; pause freezes state');
@@ -160,6 +161,13 @@ try {
   s = await inspect(page);
   assert(s.paused && s.held.length === 0 && s.force === 0);
   checks.push('focus loss pauses and clears input');
+  // The free walk-through (#73): the preset, Pause, Reset, the right and the left push above complete it.
+  await page.waitForFunction(() => window.fieldView?.coach.seen.includes('free'), null, {
+    timeout: 10000,
+  });
+  checks.push(
+    'free walk-through: preset, pause, reset, right and left push done by real input, no Skip',
+  );
 
   // Real touch events, including cancellation, rather than a synthetic click.
   const mobile = await browser.newContext({
@@ -256,6 +264,9 @@ try {
         }
         if (seen.at(-1) !== v.scene) {
           seen.push(v.scene);
+          // The first scene says how to close it, the first choice that nothing moves until a press (#75).
+          if (v.scene === 'hut') assert.match(v.sceneText ?? '', /Press an answer/);
+          if (v.scene === 'stones') assert.match(v.sceneText ?? '', /A choice\. Nothing moves/);
           results[v.scene] = [v.resultKind, v.resultText];
         }
         if (['spill', 'ford', 'cut'].includes(v.scene)) {
@@ -324,6 +335,11 @@ try {
       }
       await p.waitForTimeout(40);
     }
+    // The night walk-through (#74) counts the motor wound up, let go, the brake and a held mark: the driver's
+    // own keys complete it, with no click on Skip.
+    await p.waitForFunction(() => window.lineView?.coach.seen.includes('night'), null, {
+      timeout: 10000,
+    });
     const v = await line(p);
     await p.close();
     return {
@@ -360,6 +376,7 @@ try {
   );
   checks.push(
     `flood line: two nights with real keys (church + ford bell, ${nightA.time.toFixed(0)} t, ${nightA.fails} failures; mill + siren, ${nightB.time.toFixed(0)} t, ${nightB.fails} failures); 7 scenes in order, both endings, heavy scenes with no banner`,
+    'flood line walk-through: motor up, let go, brake and a held mark by the driver; the first scene and the first choice explain themselves',
     'flood line: result cards on the 5 leg ends (held 1-2, a plain line on the heavy 3-4, first light with the clock), the burst after leg 1 only, the corner gauge while a leg runs',
   );
 
