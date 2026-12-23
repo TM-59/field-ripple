@@ -3,6 +3,7 @@ import { BURST_SECONDS, drawBurst, drawFrame, drawGauge, gaugeBox } from './cele
 import { createCoach } from './coach.mjs';
 import { initCollide } from './collide.mjs';
 import createField from './field.mjs';
+import { startHowTo } from './howto.mjs';
 import { getLang, obs, onLang, say, setLang, startLang } from './i18n.mjs';
 
 /** @param {string} id */
@@ -68,9 +69,11 @@ let lastFrame = 0,
 // The first-time walk-throughs (web/coach.mjs, docs/tutorial.md): one card in free observation, one on the
 // night. A step counts what you did since the lesson began; the coach never presses anything.
 const freeCoach = createCoach('free-coach'),
-  nightCoach = createCoach('coach');
+  nightCoach = createCoach('coach'),
+  collideCoach = createCoach('collide-coach');
 const freeDid = { preset: false, pause: false, reset: false, right: false, left: false };
 const nightDid = { down: false, coast: false, brake: false };
+const collideDid = { run: false, preset: false, breather: false, breatherRun: false };
 const FREE_STEPS = [
   { target: '[data-speed="0.6"]', key: 'co-free-preset', done: () => freeDid.preset },
   { target: '#pause', key: 'co-free-pause', done: () => freeDid.pause },
@@ -84,10 +87,24 @@ const NIGHT_STEPS = [
   { target: '[data-motor=up]', key: 'co-night-brake', done: () => nightDid.brake },
   { target: '#line-plot', key: 'co-night-park', done: () => Boolean(ls && ls.leg >= 1) },
 ];
+// B4 (#76): the collisions panel, read from window.collideView (the C values of src/pair_web.c).
+const COLLIDE_STEPS = [
+  { target: '#collide-run', key: 'co-k-run', done: () => collideDid.run },
+  { target: '#collide-presets', key: 'co-k-preset', done: () => collideDid.preset },
+  { target: '[data-collide-mode="1"]', key: 'co-k-breather', done: () => collideDid.breather },
+  { target: '#c-gap', key: 'co-k-gap', done: () => collideDid.breatherRun },
+];
 /** Scene hints already shown in this tab: closing the first scene, the first choice (#75). */
 const sceneHints = new Set();
 $('free-coach-skip').addEventListener('click', () => freeCoach.skip());
 $('coach-skip').addEventListener('click', () => nightCoach.skip());
+$('collide-coach-skip').addEventListener('click', () => collideCoach.skip());
+// B5 (#77): the how-to-play page lists every walk-through; "Practise again" only forgets it was read.
+startHowTo([
+  ['free', freeCoach, FREE_STEPS.map((s) => s.key)],
+  ['night', nightCoach, NIGHT_STEPS.map((s) => s.key)],
+  ['collide', collideCoach, COLLIDE_STEPS.map((s) => s.key)],
+]);
 const canvas = $as('field-plot', HTMLCanvasElement),
   ctx = context2d(canvas);
 const pi = Math.PI;
@@ -126,6 +143,15 @@ function reset() {
 function start() {
   started = true;
   mode = 'free';
+  // A practised lesson starts again from nothing done (the latches only count what happens in the lesson).
+  if (!freeCoach.wasRead('free'))
+    Object.assign(freeDid, {
+      preset: false,
+      pause: false,
+      reset: false,
+      right: false,
+      left: false,
+    });
   freeCoach.teach('free', FREE_STEPS);
   $('line').hidden = true;
   $('observatory').hidden = false;
@@ -310,6 +336,19 @@ function frame(now) {
   }
   update();
   freeCoach.tick(now, mode !== 'free');
+  const k = window.collideView;
+  if (k && mode === 'free') {
+    if (k.running) collideDid.run = true;
+    if (k.mode === 0 && k.param !== 0.5) collideDid.preset = true;
+    if (k.mode === 1) collideDid.breather = true;
+    if (k.mode === 1 && k.running) collideDid.breatherRun = true;
+  }
+  collideCoach.tick(now, mode !== 'free');
+  window.coachViews = {
+    free: freeCoach.view(),
+    night: nightCoach.view(),
+    collide: collideCoach.view(),
+  };
   nightCoach.tick(now, mode !== 'line' || !ls || ls.scene >= 0 || Boolean(lineDone()));
   musicFrame();
   requestAnimationFrame(frame);
@@ -368,6 +407,11 @@ document.addEventListener('visibilitychange', () => {
 $('start').addEventListener('click', start);
 $('collide-open').addEventListener('click', () => {
   start();
+  // Opened for the collisions: their own walk-through, not the free observation's.
+  freeCoach.leave();
+  if (!collideCoach.wasRead('collide'))
+    Object.assign(collideDid, { run: false, preset: false, breather: false, breatherRun: false });
+  collideCoach.teach('collide', COLLIDE_STEPS);
   $('collide').scrollIntoView({ block: 'start' });
   $('collide-run').focus({ preventScroll: true });
 });
@@ -639,6 +683,8 @@ function markName(x) {
 
 function lineStart() {
   mode = 'line';
+  if (!nightCoach.wasRead('night'))
+    Object.assign(nightDid, { down: false, coast: false, brake: false });
   nightCoach.teach('night', NIGHT_STEPS);
   $('welcome').hidden = true;
   $('observatory').hidden = true;

@@ -570,6 +570,28 @@ try {
     checks.push(
       `breather panel: omega 0.5 measured ${breath.omega.toFixed(5)}, energy ${breath.energy.toFixed(3)} (theory ${breath.energyTheory.toFixed(3)}), widest gap ${breath.separation.toFixed(3)} (theory ${breath.separationTheory.toFixed(3)}); omega 0.6 WASM ${c.omega} = native ${nativeOmega}`,
     );
+    // B4 (#76): the collisions walk-through is done by the runs above (run, a preset, the breather run).
+    await p.waitForFunction(() => window.coachViews?.collide.seen.includes('collide'), null, {
+      timeout: 10000,
+    });
+    // B5 (#77): the how-to page lists the three walk-throughs and what this tab has read; "Practise again"
+    // only forgets the lesson, so its cards run again the next time.
+    await p.locator('#observatory .howto-open').click();
+    assert(await p.locator('#howto').isVisible());
+    assert.equal(await p.locator('#howto .howto-lesson').count(), 3);
+    assert.equal(
+      await p.textContent('#howto [data-lesson="collide"] .howto-state'),
+      'read in this tab',
+    );
+    await p.locator('#howto [data-lesson="collide"] .howto-practise').click();
+    assert(await p.locator('#howto').isHidden());
+    // coachViews is written once per frame: wait for the frame after the click.
+    await p.waitForFunction(() => window.coachViews?.collide.seen.length === 0, null, {
+      timeout: 5000,
+    });
+    checks.push(
+      'collisions walk-through done by the runs; how-to page lists 3 lessons with their read state, Practise again forgets one',
+    );
     for (const w of [1440, 1024]) {
       await p.setViewportSize({ width: w, height: 900 });
       await p.waitForTimeout(100);

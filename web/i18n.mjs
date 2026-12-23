@@ -152,6 +152,25 @@ export const OBS = {
     'foot-name': 'FIELD RIPPLE / A SCALAR FIELD EXPERIMENT',
     'foot-note': 'NO SAVES · NO EXTERNAL REQUESTS',
     'coach-skip': 'Skip',
+    howto: 'How to play',
+    'howto-title': 'How to play',
+    'howto-lead':
+      'Every walk-through, to read again. Practise again runs its cards once more the next time you open that screen. Nothing is saved.',
+    'howto-close': 'Close',
+    'howto-read': 'read in this tab',
+    'howto-unread': 'not read yet',
+    'howto-practise': 'Practise again',
+    'lesson-free': 'Free observation',
+    'lesson-night': 'The Flood Line',
+    'lesson-collide': 'Collisions and breathers',
+    'co-k-run':
+      'Run: a kink and an antikink meet and pass straight through each other. The shift is measured after the run, next to the theory.',
+    'co-k-preset':
+      'Pick another speed: each preset restarts from the exact solution. Slower pairs come out further ahead.',
+    'co-k-breather':
+      'Breather: below the threshold the pair never parts and breathes at ω, measured from the zero crossings of φ(0, t).',
+    'co-k-gap':
+      "Run the breather. The largest gap to exact is the grid's own error (about 0.1 rad at v = 0.5), not new physics.",
     'co-free-preset':
       'Pick a starting speed (0.6 c): the field restarts from the exact moving kink, narrower by √(1 − v²).',
     'co-free-pause':
@@ -333,6 +352,25 @@ export const OBS = {
     'foot-name': 'FIELD RIPPLE / スカラー場の実験',
     'foot-note': '保存なし · 外への通信なし',
     'coach-skip': '飛ばす',
+    howto: '遊び方',
+    'howto-title': '遊び方',
+    'howto-lead':
+      '導入の札をいつでも読み返せる。「もう一度練習」で、次にその画面を開いた時に札がもう一度出る。何も保存しない。',
+    'howto-close': '閉じる',
+    'howto-read': 'このタブで読んだ',
+    'howto-unread': 'まだ読んでいない',
+    'howto-practise': 'もう一度練習',
+    'lesson-free': '自由観測',
+    'lesson-night': 'The Flood Line',
+    'lesson-collide': '衝突とブリーザー',
+    'co-k-run':
+      '「走らせる」: キンクと反キンクが出会い、互いをまっすぐ通り抜ける。ずれは走りの後に理論と並べて測る。',
+    'co-k-preset':
+      '別の速さを選ぶ: どの選択も厳密解から始め直す。遅い組ほど先へ大きくずれて出てくる。',
+    'co-k-breather':
+      'ブリーザー: しきいより遅いと二つは離れず、ω で呼吸する。ω は φ(0, t) のゼロ交差から測る。',
+    'co-k-gap':
+      'ブリーザーを走らせる。厳密解との最大のずれは格子そのものの誤差(v = 0.5 で約 0.1 rad)で、新しい物理ではない。',
     'co-free-preset':
       '始めの速さ(0.6 c)を選ぶ。場は動いているキンクのぴったりの形から始まり、幅は √(1 − v²) だけ縮む。',
     'co-free-pause':
