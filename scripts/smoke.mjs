@@ -583,6 +583,32 @@ try {
     );
   }
 
+  // Languages (#69, docs/i18n.md): ?lang=ja words the moved parts in Japanese, marks the rest English,
+  // and the switch returns to English. Nothing is stored, so a plain address is English again.
+  const ja = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  track(ja);
+  await ja.goto(`${url}?lang=ja`);
+  await ja.waitForFunction(() => window.fieldView);
+  assert.equal(await ja.getAttribute('html', 'lang'), 'ja');
+  assert.equal(await ja.textContent('.edition'), '01 / 場の観測所');
+  assert.equal(await ja.getAttribute('#mute', 'aria-label'), '音楽を消す');
+  assert.equal(await ja.getAttribute('#line', 'lang'), 'en');
+  await ja.locator('#lang').click();
+  assert.equal(await ja.getAttribute('html', 'lang'), 'en');
+  assert.equal(await ja.textContent('.edition'), '01 / FIELD OBSERVATORY');
+  assert.equal(await ja.getAttribute('#line', 'lang'), null);
+  await ja.locator('#lang').click();
+  await ja.reload();
+  await ja.waitForFunction(() => window.fieldView);
+  assert.equal(await ja.getAttribute('html', 'lang'), 'ja');
+  await ja.goto(url);
+  await ja.waitForFunction(() => window.fieldView);
+  assert.equal(await ja.getAttribute('html', 'lang'), 'en');
+  await ja.close();
+  checks.push(
+    'languages: ?lang=ja words the masthead and footer, untranslated panels are lang="en", the switch returns to English, nothing is stored',
+  );
+
   const fallback = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   track(fallback, { fallback: true });
   await fallback.route('**/assets/**', (route) => route.fulfill({ status: 404, body: '' }));
