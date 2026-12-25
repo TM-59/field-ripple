@@ -59,3 +59,7 @@ C11 + libm の sine-Gordon 場の実験。`src/field.c` が物理計算の正典
 
 README は英語主・日本語補足。public repo の commit/PR に AI 署名を付けない。
 提出・デプロイはこのスプリントの範囲外。生成物 `dist/`・依存・キャッシュは追跡しない。
+
+## Branches
+
+- Work branch → pull request into `dev` (development and checks) → production only through a pull request from `dev` into `main` (merge commit). `main` is protected: pull request required, no force push, no deletion. Do not push to `main` directly.
