@@ -8,6 +8,7 @@
 
 #include "field.h"
 #include "gif.h"
+#include "packet.h"
 #include "pair.h"
 #include "render.h"
 #include "svg.h"
@@ -351,6 +352,119 @@ static int play(void)
     }
 }
 
+#define PK_COLS 78
+#define PK_ROWS 9
+
+/* A Klein-Gordon packet seen through a window that rides with its energy centre (^): the crests
+ * slide forward through the packet at v_p - v_g. Prints the measured and the predicted speeds. */
+static void packet_frame(const Field *f, double k, double t, double phase, double start,
+                         const char *eol)
+{
+    char g[PK_ROWS][PK_COLS + 1];
+    for (int r = 0; r < PK_ROWS; r++) {
+        memset(g[r], r == PK_ROWS / 2 ? '-' : ' ', PK_COLS);
+        g[r][PK_COLS] = '\0';
+    }
+    double centre = packet_centre(f), width = 160.0;
+    for (int c = 0; c < PK_COLS; c++) {
+        double x = centre - 0.5 * width + width * c / (PK_COLS - 1);
+        int j = (int)lround((x - f->x0) / f->dx);
+        j = ((j % f->n) + f->n) % f->n;
+        int r = PK_ROWS / 2 - (int)lround(f->cur[j] / 1e-3 * (PK_ROWS / 2));
+        if (r >= 0 && r < PK_ROWS) {
+            g[r][c] = '*';
+        }
+    }
+    for (int r = 0; r < PK_ROWS; r++) {
+        printf(" %s%s", g[r], eol);
+    }
+    printf(" %*s^ energy centre%s", PK_COLS / 2, "", eol);
+    double omega = sqrt(1.0 + k * k);
+    double vg = t > 0.0 ? (centre - start) / t : NAN, vp = t > 0.0 ? phase / (k * t) : NAN;
+    printf("k %.2f  t %6.1f  group %.4f (k/w %.4f)  phase %.4f (w/k %.4f)  product %.4f%s", k, t,
+           vg, k / omega, vp, omega / k, vg * vp, eol);
+}
+
+/* Klein-Gordon dispersion (handbook S35): change the wavenumber of a packet and read its group
+ * and phase speeds. Without a terminal it runs k = 1 for 60 time units and prints once. */
+static int packet_view(void)
+{
+    Field f;
+    if (field_init(&f, (Grid){8192, -204.8, 0.05, 0.025, 1})) {
+        return 1;
+    }
+    double k = 1.0, t = 0.0, phase = 0.0, last = 0.0, start = 0.0;
+    int tty = isatty(STDIN_FILENO);
+    if (tty) {
+        tcgetattr(STDIN_FILENO, &saved);
+        struct termios raw = saved;
+        raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+        raw.c_cc[VMIN] = 0;
+        raw.c_cc[VTIME] = 0;
+        tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+        if (atexit(restore) != 0) {
+            restore();
+            field_free(&f);
+            return 1;
+        }
+        (void)fputs("\033[2J\033[?25l", stdout);
+    }
+    int reset = 1;
+    struct timespec tick = {0, 40 * 1000000L};
+    for (;;) {
+        char c;
+        while (tty && read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                field_free(&f);
+                return 0;
+            }
+            if (c == 'w' && k < 2.99) {
+                k += 0.25;
+                reset = 1;
+            }
+            if (c == 's' && k > 0.26) {
+                k -= 0.25;
+                reset = 1;
+            }
+            if (c == 'r') {
+                reset = 1;
+            }
+        }
+        if (reset) {
+            (void)packet_set(&f, (PacketSpec){1e-3, k, 20.0, -100.0});
+            t = 0.0;
+            phase = 0.0;
+            last = packet_phase(&f, k);
+            start = packet_centre(&f);
+            reset = 0;
+        }
+        for (int s = 0; s < 20; s++) {
+            field_step(&f);
+        }
+        t += 20 * f.dt;
+        double p = packet_phase(&f, k);
+        phase += remainder(p - last, 2.0 * PI);
+        last = p;
+        if (t > 150.0) {
+            reset = 1; /* before the packet wraps round the periodic line */
+        }
+        if (!tty && t < 60.0) {
+            continue;
+        }
+        if (tty) {
+            (void)fputs("\033[H", stdout);
+        }
+        packet_frame(&f, k, t, phase, start, tty ? "\033[K\n" : "\n");
+        if (!tty) {
+            field_free(&f);
+            return 0;
+        }
+        puts(" w / s wavenumber +- 0.25   r restart   q quit\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--headless") == 0) {
@@ -361,6 +475,9 @@ int main(int argc, char **argv)
     }
     if (argc > 1 && strcmp(argv[1], "--collide") == 0) {
         return collide(argc > 2 ? argv[2] : ".");
+    }
+    if (argc > 1 && strcmp(argv[1], "--packet") == 0) {
+        return packet_view();
     }
     if (argc > 1 && strcmp(argv[1], "--gif") == 0) {
         return gif_demo(argc > 2 ? argv[2] : "demo.gif");

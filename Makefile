@@ -4,14 +4,14 @@ LDLIBS  += -lm
 # The terminal mode of src/main.c is POSIX; the feature macro is set here because a name starting
 # with an underscore and a capital letter is reserved inside the program.
 POSIX   := -D_POSIX_C_SOURCE=200809L
-SRC     := src/field.c src/svg.c src/render.c src/gif.c src/pair.c
+SRC     := src/field.c src/svg.c src/render.c src/gif.c src/pair.c src/packet.c
 EMCC    ?= emcc
 PORT    ?= 4190
 
 .PHONY: all test bench story story-check web smoke play plots clean theory-figs theory-check
 all: field-ripple
 
-field-ripple: $(SRC) src/main.c src/pair.h
+field-ripple: $(SRC) src/main.c src/pair.h src/packet.h
 	$(CC) $(CFLAGS) $(POSIX) -o $@ $(SRC) src/main.c $(LDLIBS)
 
 test_field: $(SRC) tests/test_field.c
