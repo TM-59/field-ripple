@@ -17,7 +17,7 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 - `make plots`: regenerates the existing CSV/SVG/GIF.
 - `make theory-figs`: regenerates the figures in `docs/theory/figures/` and the table of measured values from `tests/theory_figs.c`. `make theory-check` (Python standard library)
   fails on gaps in the coverage table of `docs/theory/README.md` (statement → page → figure → function → test), broken links, vanished function names and public functions not listed.
-  When adding a law or rule, add its page, figure and table row in the same PR. Keep the "36 statements" in the README equal to the number of rows in the table.
+  When adding a law or rule, add its page, figure and table row in the same PR. Keep the "37 statements" in the README equal to the number of rows in the table.
 - CI is only the light PR gate `docker build .` (`make test` and `make plots` inside the Dockerfile). Browser captures and the web build are local.
 - No saving and no randomness. It works under a URL sub-path and adds no external network access.
 - Format, lint and type-check with `make fmt` / `make check-style` (clang-format, clang-tidy, -Werror, Ruff, mypy strict, Biome, tsc --checkJs; versions in uv.lock and package-lock.json). No suppression comments or exclusions. On machines where the C library headers are not in the default place, use `TIDY_EXTRA="-isystem <dir>"`.
@@ -37,6 +37,10 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 ## The φ⁴ kink (issue #99)
 
 - `src/phi4.c` is a separate leapfrog field for φ_tt = φ_xx − λφ(φ² − 1) with its exact kink, kink–antikink pairs and the leapfrog's conserved energy. Only `./field-ripple --phi4`, `tests/test_phi4.c` and page 8 of the handbook (S36) use it; `src/field.c` is unchanged.
+
+## KdV solitons (issue #100)
+
+- `src/kdv.c` is a separate periodic field for u_t + 6uu_x + u_xxx = 0, stepped with the Zabusky–Kruskal leapfrog scheme, with solitons to place and a crest finder. Only `./field-ripple --kdv`, `tests/test_kdv.c` and page 9 of the handbook (S37) use it; `src/field.c` is unchanged.
 
 ## BGM (2026-11-27, issue #34)
 

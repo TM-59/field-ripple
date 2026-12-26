@@ -17,6 +17,7 @@ theory_figs
 test_pair
 test_packet
 test_phi4
+test_kdv
 test-results/
 .tm-ctest/
 .tm-home/

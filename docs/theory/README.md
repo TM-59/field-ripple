@@ -16,6 +16,7 @@ Why the program is correct, from the repository alone: every law, theorem, numer
 6. [Collisions and breathers](06-collisions-and-breathers.md) — the kink–antikink solution, passing through with a phase shift, conserved quantities, the breather, bound against free, grid limits, the collision panel
 7. [Klein–Gordon wave packets](07-packets.md) — the phase speed ω/k above light, the group speed k/ω below it, their product 1, the energy centroid and the carrier phase
 8. [The φ⁴ kink](08-phi4.md) — a second kink model: rest energy 2√2/3 √λ, the moving kink's energy γE_K, kink–antikink pairs that bounce or merge with their energy kept
+9. [KdV solitons](09-kdv.md) — the solitary wave of the Korteweg–de Vries equation: speed twice the height, two solitons that pass through each other and are only shifted, the Zabusky–Kruskal scheme
 
 ## How the pieces depend on each other
 
@@ -70,6 +71,7 @@ flowchart TD
     S14 --> S35
     S10 --> S36["S36 phi^4 kink"]
     S27 --> S36
+    S27 --> S37["S37 KdV solitons"]
 ```
 
 ## Coverage: statement → page → figure → code → test
@@ -112,6 +114,7 @@ flowchart TD
 | S34 | From the solver to the collision panel | [6](06-collisions-and-breathers.md) | mermaid | `src/pair_web.c#pw_reset`, `src/pair_web.c#pw_step`, `src/pair_web.c#pw_value`, `src/pair_web.c#pw_samples`, `src/pair_web.c#pw_history` | `tests/test_pair.c#test_browser_adapter` |
 | S35 | Phase speed $\omega/k$, group speed $k/\omega$, $v_pv_g = 1$ | [7](07-packets.md) | `figures/packet-speeds.svg`, `figures/packet-snapshot.svg` | `src/packet.c#packet_set`, `src/packet.c#packet_centre`, `src/packet.c#packet_phase` | `tests/test_packet.c#test_speeds_follow_the_dispersion`, `tests/test_packet.c#test_packet_keeps_its_energy`, `tests/theory_figs.c#packet-vg-k2` |
 | S36 | φ⁴ kink: rest energy $\tfrac{2\sqrt2}{3}\sqrt\lambda$, moving energy $\gamma E_K$ | [8](08-phi4.md) | `figures/phi4-energy.svg`, `figures/phi4-collision.svg` | `src/phi4.c#phi4_init`, `src/phi4.c#phi4_free`, `src/phi4.c#phi4_set_kink`, `src/phi4.c#phi4_set_pair`, `src/phi4.c#phi4_step`, `src/phi4.c#phi4_energy`, `src/phi4.c#phi4_kink_position` | `tests/test_phi4.c#test_rest_energy`, `tests/test_phi4.c#test_moving_kink`, `tests/test_phi4.c#test_collision_keeps_energy`, `tests/theory_figs.c#phi4-rest-1` |
+| S37 | KdV soliton: speed $4\kappa^2$ = twice the height; collisions only shift | [9](09-kdv.md) | `figures/kdv-speed.svg`, `figures/kdv-shift.svg`, `figures/kdv-profiles.svg` | `src/kdv.c#kdv_init`, `src/kdv.c#kdv_add_soliton`, `src/kdv.c#kdv_run`, `src/kdv.c#kdv_mass`, `src/kdv.c#kdv_momentum`, `src/kdv.c#kdv_crest` | `tests/test_kdv.c#test_speed_is_twice_the_height`, `tests/test_kdv.c#test_soliton_integrals`, `tests/test_kdv.c#test_collision_only_shifts_them`, `tests/test_kdv.c#test_mass_and_momentum_hold`, `tests/test_kdv.c#test_rejects_bad_input`, `tests/theory_figs.c#kdv-shift-tall` |
 
 Tests named `tests/theory_figs.c#…` are measurements recorded in [figures/values.md](figures/values.md) by `make theory-figs`, not assertions of `make test`. S12–S14, S19, S21, S22, S25 and S26 are covered only that way; turning them into assertions is a follow-up.
 
@@ -127,4 +130,4 @@ These are plumbing; they appear here so that the check can tell "not a law" from
 
 ## Reading the source against this table
 
-Functions reviewed for this handbook: every declaration in `src/field.h`, `src/observer.h`, `src/line.h`, `src/pair.h`, `src/packet.h`, `src/phi4.h`, `src/render.h`, `src/svg.h` and `src/gif.h`, plus the static helpers `at` in `src/field.c` `shape`, `side` in `src/packet.c` and `kink_at`, `at` in `src/phi4.c` and the entry points of `src/pair_web.c` (S34). `src/main.c` (terminal program, plots and the space-time maps of `--collide`) and `src/line_web.c` (WebAssembly wrapper of `line.c`) call these functions and state no law of their own.
+Functions reviewed for this handbook: every declaration in `src/field.h`, `src/observer.h`, `src/line.h`, `src/pair.h`, `src/packet.h`, `src/phi4.h`, `src/kdv.h`, `src/render.h`, `src/svg.h` and `src/gif.h`, plus the static helpers `at` in `src/field.c` `shape`, `side` in `src/packet.c` `kink_at`, `at` in `src/phi4.c` and `slope` in `src/kdv.c`, and the entry points of `src/pair_web.c` (S34). `src/main.c` (terminal program, plots and the space-time maps of `--collide`) and `src/line_web.c` (WebAssembly wrapper of `line.c`) call these functions and state no law of their own.
