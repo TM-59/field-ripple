@@ -17,7 +17,7 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 - `make plots`: regenerates the existing CSV/SVG/GIF.
 - `make theory-figs`: regenerates the figures in `docs/theory/figures/` and the table of measured values from `tests/theory_figs.c`. `make theory-check` (Python standard library)
   fails on gaps in the coverage table of `docs/theory/README.md` (statement → page → figure → function → test), broken links, vanished function names and public functions not listed.
-  When adding a law or rule, add its page, figure and table row in the same PR. Keep the "36 statements" in the README equal to the number of rows in the table.
+  When adding a law or rule, add its page, figure and table row in the same PR. Keep the "37 statements" in the README equal to the number of rows in the table.
 - CI is only the light PR gate `docker build .` (`make test` and `make plots` inside the Dockerfile). Browser captures and the web build are local.
 - No saving and no randomness. It works under a URL sub-path and adds no external network access.
 - Format, lint and type-check with `make fmt` / `make check-style` (clang-format, clang-tidy, -Werror, Ruff, mypy strict, Biome, tsc --checkJs; versions in uv.lock and package-lock.json). No suppression comments or exclusions. On machines where the C library headers are not in the default place, use `TIDY_EXTRA="-isystem <dir>"`.

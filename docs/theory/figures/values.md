@@ -64,3 +64,15 @@ Units: c = 1, lengths in units of the kink's rest width, energy in units where t
 | `phi4-rest-1` | static kink energy, lambda = 1, dx = 0.02 (theory 2 sqrt(2)/3) | 0.942803 | 0.942809 | 6.67e-06 |
 | `phi4-rest-4` | the same, lambda = 4 (theory 4 sqrt(2)/3) | 1.88557 | 1.88562 | 2.67e-05 |
 | `phi4-collision-drift` | largest relative energy change through the collisions at 0.15 and 0.35 c (limit 1e-3) | 9.3958e-05 | 0 | 9.40e-05 |
+| `kdv-speed-0.5` | speed of the soliton kappa = 0.5, dx = 0.15 (theory 4 kappa^2 = 1) | 0.998706 | 1 | 1.29e-03 |
+| `kdv-speed-1` | speed of the soliton kappa = 1, dx = 0.15 (theory 4 kappa^2 = 4) | 3.98171 | 4 | 4.57e-03 |
+| `kdv-shape` | largest abs(u - 2 kappa^2 sech^2) / height after 5 time units, kappa = 1 (limit 0.005) | 0.00159341 | 0 | 1.59e-03 |
+| `kdv-mass` | mass of the soliton kappa = 1 on the grid (theory 4 kappa) | 4 | 4 | 4.44e-16 |
+| `kdv-momentum` | its momentum (theory 8 kappa^3 / 3) | 2.66667 | 2.66667 | 8.88e-16 |
+| `kdv-mass-drift` | relative change of the mass through the collision (theory 0) | 6.66134e-16 | 0 | 6.66e-16 |
+| `kdv-momentum-drift` | relative change of the momentum through the collision (theory 0, limit 1e-4) | 1.26091e-06 | 0 | 1.26e-06 |
+| `kdv-shift-tall` | tall soliton ahead of one run alone, dx = 0.15 (theory ln 3) | 1.10454 | 1.09861 | 5.40e-03 |
+| `kdv-shift-small` | small soliton against one run alone, dx = 0.15 (theory -2 ln 3) | -2.18978 | -2.19722 | 3.39e-03 |
+| `kdv-shift-tall-0.1` | the tall soliton's shift on dx = 0.1 | 1.10121 | 1.09861 | 2.36e-03 |
+| `kdv-shift-small-0.1` | the small soliton's shift on dx = 0.1 | -2.19125 | -2.19722 | 2.72e-03 |
+| `kdv-lowest` | lowest crest seen during the collision, sampled every 0.05 (theory 2 (1 - 1/4)) | 1.49561 | 1.5 | 2.93e-03 |
