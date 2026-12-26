@@ -61,3 +61,6 @@ Units: c = 1, lengths in units of the kink's rest width, energy in units where t
 | `packet-vg-k2` | group speed of the packet at k = 2 (theory 2 / sqrt 5) | 0.893605 | 0.894427 | 9.20e-04 |
 | `packet-vp-k2` | phase speed of the crests at k = 2 (theory sqrt 5 / 2) | 1.11781 | 1.11803 | 2.03e-04 |
 | `packet-energy` | relative energy change of the k = 2 packet over t = 100 | -3.19185e-07 | 0 | 3.19e-07 |
+| `phi4-rest-1` | static kink energy, lambda = 1, dx = 0.02 (theory 2 sqrt(2)/3) | 0.942803 | 0.942809 | 6.67e-06 |
+| `phi4-rest-4` | the same, lambda = 4 (theory 4 sqrt(2)/3) | 1.88557 | 1.88562 | 2.67e-05 |
+| `phi4-collision-drift` | largest relative energy change through the collisions at 0.15 and 0.35 c (limit 1e-3) | 9.3958e-05 | 0 | 9.40e-05 |

@@ -10,6 +10,7 @@
 #include "gif.h"
 #include "packet.h"
 #include "pair.h"
+#include "phi4.h"
 #include "render.h"
 #include "svg.h"
 
@@ -472,6 +473,109 @@ static int packet_view(void)
     }
 }
 
+#define P4_COLS 78
+#define P4_ROWS 9
+
+/* One frame of the phi^4 view: the field over x in [-40, 40] (row 0 is +1, the bottom row -1),
+ * the time, the closing speed and the energy against two moving kinks. */
+static void phi4_frame(const Phi4 *f, double speed, double t, const char *eol)
+{
+    char g[P4_ROWS][P4_COLS + 1];
+    for (int r = 0; r < P4_ROWS; r++) {
+        memset(g[r], r == P4_ROWS / 2 ? '-' : ' ', P4_COLS);
+        g[r][P4_COLS] = '\0';
+    }
+    const int half = P4_ROWS / 2;
+    for (int c = 0; c < P4_COLS; c++) {
+        double x = -40.0 + 80.0 * c / (P4_COLS - 1);
+        int j = (int)lround((x - f->x0) / f->dx);
+        j = j < 0 ? 0 : (j >= f->n ? f->n - 1 : j);
+        int r = half - (int)lround(f->cur[j] * half);
+        if (r >= 0 && r < P4_ROWS) {
+            g[r][c] = '*';
+        }
+    }
+    for (int r = 0; r < P4_ROWS; r++) {
+        printf(" %s%s", g[r], eol);
+    }
+    double two = 2.0 / sqrt(1.0 - speed * speed) * 2.0 * sqrt(2.0) / 3.0;
+    printf("t %6.1f  closing at %.2f c each  energy %.6f  (2 gamma E_K %.6f)%s", t, speed,
+           phi4_energy(f), two, eol);
+}
+
+/* The phi^4 kink (handbook S36): send a kink and an antikink at each other and watch them
+ * bounce or merge. Without a terminal it runs a pair at 0.3 c for 60 time units and prints once. */
+static int phi4_view(void)
+{
+    Phi4 f;
+    if (phi4_init(&f, (Grid){8001, -80.0, 0.02, 0.01, 0}, 1.0) != 0) {
+        return 1;
+    }
+    int tty = isatty(STDIN_FILENO), tenths = 3, reset = 1;
+    double t = 0.0;
+    if (tty) {
+        tcgetattr(STDIN_FILENO, &saved);
+        struct termios raw = saved;
+        raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+        raw.c_cc[VMIN] = 0;
+        raw.c_cc[VTIME] = 0;
+        tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+        if (atexit(restore) != 0) {
+            restore();
+            phi4_free(&f);
+            return 1;
+        }
+        (void)fputs("\033[2J\033[?25l", stdout);
+    }
+    struct timespec tick = {0, 40 * 1000000L};
+    for (;;) {
+        char c;
+        while (tty && read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                phi4_free(&f);
+                return 0;
+            }
+            if (c == 'w' && tenths < 9) {
+                tenths++;
+                reset = 1;
+            }
+            if (c == 's' && tenths > 1) {
+                tenths--;
+                reset = 1;
+            }
+            if (c == 'r') {
+                reset = 1;
+            }
+        }
+        if (reset) {
+            phi4_set_pair(&f, (Phi4Pair){20.0, tenths / 10.0});
+            t = 0.0;
+            reset = 0;
+        }
+        for (int k = 0; k < 20; k++) {
+            phi4_step(&f);
+        }
+        t += 20 * f.dt;
+        if (t > 150.0) {
+            reset = 1; /* before radiation comes back from the ends */
+        }
+        if (!tty && t < 60.0) {
+            continue;
+        }
+        if (tty) {
+            (void)fputs("\033[H", stdout);
+        }
+        phi4_frame(&f, tenths / 10.0, t, tty ? "\033[K\n" : "\n");
+        if (!tty) {
+            phi4_free(&f);
+            return 0;
+        }
+        puts(" w / s closing speed +- 0.1 c   r restart   q quit\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--headless") == 0) {
@@ -482,6 +586,9 @@ int main(int argc, char **argv)
     }
     if (argc > 1 && strcmp(argv[1], "--collide") == 0) {
         return collide(argc > 2 ? argv[2] : ".");
+    }
+    if (argc > 1 && strcmp(argv[1], "--phi4") == 0) {
+        return phi4_view();
     }
     if (argc > 1 && strcmp(argv[1], "--packet") == 0) {
         return packet_view();

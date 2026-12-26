@@ -24,3 +24,7 @@ Covered by: `test_pair`.
 ### REQ-packets
 Small Klein–Gordon packets (`src/packet.c` on the unchanged `field_step`) move at the group speed k/ω and their crests at the phase speed ω/k, each within 1 % for k = 0.5, 1 and 2, with v_p v_g = 1 within 1 % and the energy kept within 1 %.
 Covered by: `test_packet`.
+
+### REQ-phi4
+The φ⁴ kink (`src/phi4.c`): rest energy within 1e-3 of 2√2/3 √λ for four couplings, γE_K, position and energy of moving kinks, and the energy of a kink–antikink collision within 1e-3.
+Covered by: `test_phi4`.
