@@ -17,7 +17,7 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 - `make plots`: regenerates the existing CSV/SVG/GIF.
 - `make theory-figs`: regenerates the figures in `docs/theory/figures/` and the table of measured values from `tests/theory_figs.c`. `make theory-check` (Python standard library)
   fails on gaps in the coverage table of `docs/theory/README.md` (statement → page → figure → function → test), broken links, vanished function names and public functions not listed.
-  When adding a law or rule, add its page, figure and table row in the same PR. Keep the "34 statements" in the README equal to the number of rows in the table.
+  When adding a law or rule, add its page, figure and table row in the same PR. Keep the "35 statements" in the README equal to the number of rows in the table.
 - CI is only the light PR gate `docker build .` (`make test` and `make plots` inside the Dockerfile). Browser captures and the web build are local.
 - No saving and no randomness. It works under a URL sub-path and adds no external network access.
 - Format, lint and type-check with `make fmt` / `make check-style` (clang-format, clang-tidy, -Werror, Ruff, mypy strict, Biome, tsc --checkJs; versions in uv.lock and package-lock.json). No suppression comments or exclusions. On machines where the C library headers are not in the default place, use `TIDY_EXTRA="-isystem <dir>"`.
@@ -29,6 +29,10 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
   `src/pair_web.c` is the entry for the observation screen "Collisions & breathers" (`web/collide.mjs`). In the terminal version, `./field-ripple --collide docs` writes `docs/collision.gif` (part of `make plots`).
 - `tests/test_pair.c` enforces the comparison with the analytic solutions (shift 5 %, frequency 1 %, energy, momentum, second-order convergence on the grid). The theory is `docs/theory/06-collisions-and-breathers.md` (S27 to S34).
 - Grid limits: at v = 0.95 the width is 3 cells and the shift is 9 % off; at ω = 0.2 the frequency is 0.94 % high (halving dx gives 1/4).
+
+## Klein–Gordon packets (issue #98)
+
+- `src/packet.c` prepares a small right-moving packet for the unchanged `field_step` and measures its energy centroid and carrier phase. Only `./field-ripple --packet`, `tests/test_packet.c` and page 7 of the handbook (S35) use it.
 
 ## BGM (2026-11-27, issue #34)
 

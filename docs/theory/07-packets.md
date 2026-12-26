@@ -18,6 +18,10 @@ Energy travels with the packet at $v_g$, never faster than light; the crests out
 
 The code starts a right-moving packet $A\,e^{-(x - x_c)^2/(2\sigma^2)}\cos kx$ and sets the leapfrog's previous level to the same packet one step earlier, envelope moved back by $v_g\,dt$ and carrier phase by $\omega\,dt$. It measures the group speed from the centroid of the linearised energy density $\tfrac12(\phi_t^2 + \phi_x^2 + \phi^2)$, and the phase speed from the carrier's phase, $\arg\sum_j \phi_j e^{ikx_j}$, which advances at $\omega$; both are least-squares slopes over the run.
 
+![Measured group speed (blue) on k/ω (red) and measured phase speed (green) on ω/k (purple) for k from 0.25 to 3: one below and one above the speed of light, meeting it only as k grows](figures/packet-speeds.svg)
+
+![A k = 1 packet at t = 0 (blue) and t = 100 (green): its envelope has moved by v_g t = 70.7 (red), while the crests inside it have moved on by v_p t](figures/packet-snapshot.svg)
+
 **Code.** `packet_set` (the right-moving packet and its previous level), `packet_centre` (the energy centroid) and `packet_phase` (the carrier phase) in `src/packet.c`.
 
-**Tests.** `test_speeds_follow_the_dispersion` in `tests/test_packet.c`: for $k$ = 0.5, 1 and 2 on $dx = 0.05$, $dt = 0.025$ the measured group speed and phase speed are within 1 % of $k/\sqrt{1 + k^2}$ and $\sqrt{1 + k^2}/k$, and their product within 1 % of 1 (at least 9 comparisons). `test_packet_keeps_its_energy`: the energy of the packet changes by less than 1 % over the run. `test_rejects_bad_packet`: a non-positive width or wavenumber is refused. All comparisons fail on NaN.
+**Tests.** `test_speeds_follow_the_dispersion` in `tests/test_packet.c`: for $k$ = 0.5, 1 and 2 on $dx = 0.05$, $dt = 0.025$ the measured group speed and phase speed are within 1 % of $k/\sqrt{1 + k^2}$ and $\sqrt{1 + k^2}/k$, and their product within 1 % of 1 (at least 9 comparisons). `test_packet_keeps_its_energy`: the energy of the packet changes by less than 1 % over the run. `test_rejects_bad_packet`: a non-positive width or wavenumber is refused. All comparisons fail on NaN. Measured over $t = 100$: `packet-vg-k2` = 0.89361 against $2/\sqrt5$ = 0.89443 (0.09 % slow) and `packet-vp-k2` = 1.11781 against $\sqrt5/2$ = 1.11803 (0.02 %), `packet-product-k0.5` = 1.00042, `packet-energy` = $-3.2\times10^{-7}$.

@@ -101,8 +101,8 @@ plots: field-ripple
 	head -c6 docs/demo.gif | grep -q GIF89a
 
 # Regenerates the plotted figures and the measured-values table of docs/theory (one command).
-theory_figs: $(LINE) src/pair.c src/svg.c tests/theory_figs.c $(LINE_H) src/svg.h src/pair.h
-	$(CC) $(CFLAGS) -o $@ $(LINE) src/pair.c src/svg.c tests/theory_figs.c $(LDLIBS)
+theory_figs: $(LINE) src/pair.c src/packet.c src/svg.c tests/theory_figs.c $(LINE_H) src/svg.h src/pair.h src/packet.h
+	$(CC) $(CFLAGS) -o $@ $(LINE) src/pair.c src/packet.c src/svg.c tests/theory_figs.c $(LDLIBS)
 
 theory-figs: theory_figs
 	mkdir -p docs/theory/figures
