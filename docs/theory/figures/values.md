@@ -57,3 +57,10 @@ Units: c = 1, lengths in units of the kink's rest width, energy in units where t
 | `slow-kink-dx0.4` | mean speed of a v = 0.05 kink over t = 400 on a coarse grid dx = 0.4 | 0.0496527 | 0.05 | 6.95e-03 |
 | `pair-residual` | largest |phi_tt - phi_xx + sin phi| of the exact pair, v = 0.5, by differences h = 1e-3 (ideal 0) | 8.70164e-07 | 0 | 8.70e-07 |
 | `breather-residual` | same for the exact breather, omega = 0.4 (ideal 0) | 9.27349e-07 | 0 | 9.27e-07 |
+| `packet-product-k0.5` | v_g v_p measured at k = 0.5 (theory 1) | 1.00042 | 1 | 4.24e-04 |
+| `packet-vg-k2` | group speed of the packet at k = 2 (theory 2 / sqrt 5) | 0.893605 | 0.894427 | 9.20e-04 |
+| `packet-vp-k2` | phase speed of the crests at k = 2 (theory sqrt 5 / 2) | 1.11781 | 1.11803 | 2.03e-04 |
+| `packet-energy` | relative energy change of the k = 2 packet over t = 100 | -3.19185e-07 | 0 | 3.19e-07 |
+| `phi4-rest-1` | static kink energy, lambda = 1, dx = 0.02 (theory 2 sqrt(2)/3) | 0.942803 | 0.942809 | 6.67e-06 |
+| `phi4-rest-4` | the same, lambda = 4 (theory 4 sqrt(2)/3) | 1.88557 | 1.88562 | 2.67e-05 |
+| `phi4-collision-drift` | largest relative energy change through the collisions at 0.15 and 0.35 c (limit 1e-3) | 9.3958e-05 | 0 | 9.40e-05 |
