@@ -15,6 +15,7 @@ story_bench
 .sweep/
 theory_figs
 test_pair
+test_packet
 test-results/
 .tm-ctest/
 .tm-home/

@@ -42,12 +42,16 @@ story_bench: $(LINE) tests/story_bench.c $(LINE_H)
 
 # The story rows are compared byte for byte; generate and check them with the
 # Debian 13 toolchain of the Dockerfile so libm rounds the same way everywhere.
-test: test_field test_gif test_observer test_line story_bench test_pair
+test_packet: src/field.c src/packet.c tests/test_packet.c src/field.h src/packet.h
+	$(CC) $(CFLAGS) -o $@ src/field.c src/packet.c tests/test_packet.c $(LDLIBS)
+
+test: test_field test_gif test_observer test_line story_bench test_pair test_packet
 	./test_field
 	./test_gif
 	./test_observer
 	./test_line
 	./test_pair
+	./test_packet
 	./story_bench --check docs/narrative
 
 # Rewrites docs/narrative/{play-order,ablation,tension}.json.
@@ -109,7 +113,7 @@ theory-check:
 	python3 scripts/theory_check.py
 
 clean:
-	rm -f field-ripple test_field test_gif test_observer bench_field test_line story_bench theory_figs test_pair
+	rm -f field-ripple test_field test_gif test_observer bench_field test_line story_bench theory_figs test_pair test_packet
 	rm -rf dist
 
 # ---- M61: local-only test standard (~/project-context/rules/test-standard.json) ----
@@ -119,7 +123,7 @@ TM_TEST_PYTHON ?= python3.14
 TM_TEST_CMAKE ?= cmake
 TM_TEST_CTEST ?= ctest
 TM_TEST_NPM_CACHE ?= $(HOME)/.npm
-TM_UNIT_BINS := test_field test_gif test_observer test_line test_pair story_bench
+TM_UNIT_BINS := test_field test_gif test_observer test_line test_pair test_packet story_bench
 
 .PHONY: test-unit check test-trace test-perf test-e2e tm-ctest tm-deps test-tm-unit test-tm-trace test-tm-perf test-tm-e2e
 test-unit:
