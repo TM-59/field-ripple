@@ -63,6 +63,7 @@ make && ./field-ripple          # interactive
 ./field-ripple --collide docs  # space-time maps of a collision and a breather (docs/collision.gif)
 ./field-ripple --packet        # a small Klein-Gordon packet: w / s change k, read the group and phase speeds
 ./field-ripple --phi4          # a phi^4 kink and antikink collide: w / s change the speed, they bounce or merge
+./field-ripple --kdv           # a tall KdV soliton overtakes a small one: w / s change its height, both come out unchanged
 make test && make bench         # native physics, GIF and presentation-adapter checks
 make plots                      # regenerate CSV, SVG and GIF
 make check-style                # formatter, linter and type checker (C, Python, JavaScript)

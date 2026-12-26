@@ -8,6 +8,7 @@
 
 #include "field.h"
 #include "gif.h"
+#include "kdv.h"
 #include "packet.h"
 #include "pair.h"
 #include "phi4.h"
@@ -576,6 +577,117 @@ static int phi4_view(void)
     }
 }
 
+#define KDV_COLS 70
+#define KDV_ROWS 12
+#define KDV_GRID 467 /* points 0.15 apart: a line 70 long, one column of the view per unit */
+
+/* Two solitons on flat water: the tall one (kappa in tenths) behind the small one. */
+static int kdv_start(Kdv *k, int tall)
+{
+    if (kdv_init(k, KDV_GRID, 0.15) != 0 || kdv_add_soliton(k, tall / 10.0, 10.0) != 0) {
+        return -1;
+    }
+    return kdv_add_soliton(k, 0.5, 25.0);
+}
+
+/* One frame of the KdV view: the water as columns (each row 0.25 high), then the time, the
+ * highest crest and the two conserved sums. */
+static void kdv_frame(const Kdv *k, const char *eol)
+{
+    double top[KDV_COLS] = {0.0};
+    for (int j = 0; j < k->n; j++) {
+        int c = (int)(j * k->dx);
+        if (c >= 0 && c < KDV_COLS) {
+            top[c] = fmax(top[c], k->now[j]);
+        }
+    }
+    for (int r = KDV_ROWS; r >= 1; r--) {
+        char line[KDV_COLS + 1];
+        for (int c = 0; c < KDV_COLS; c++) {
+            line[c] = top[c] >= 0.25 * r - 0.125 ? '#' : ' ';
+        }
+        line[KDV_COLS] = '\0';
+        printf(" %s%s", line, eol);
+    }
+    char floor_line[KDV_COLS + 1];
+    memset(floor_line, '~', KDV_COLS);
+    floor_line[KDV_COLS] = '\0';
+    printf(" %s%s", floor_line, eol);
+    KdvCrest crest = {0.0, 0.0};
+    (void)kdv_crest(k, 0.0, KDV_COLS, &crest);
+    printf("t %5.2f   highest crest %.3f at x = %.2f   mass %.4f   momentum %.4f%s", k->time,
+           crest.height, crest.at, kdv_mass(k), kdv_momentum(k), eol);
+}
+
+/* KdV solitons (handbook S37): a tall soliton overtakes a small one and both come out
+ * unchanged. Without a terminal it prints the water before, during and after the collision. */
+static int kdv_view(void)
+{
+    static Kdv k;
+    int tall = 10;
+    if (kdv_start(&k, tall) != 0) {
+        return 1;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        kdv_frame(&k, "\n");
+        (void)kdv_run(&k, 5.0);
+        kdv_frame(&k, "\n");
+        (void)kdv_run(&k, 5.0);
+        kdv_frame(&k, "\n");
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    int paused = 0;
+    struct timespec tick = {0, 50 * 1000000L};
+    for (;;) {
+        char c;
+        int again = 0;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 'p') {
+                paused = !paused;
+            }
+            if (c == 'r') {
+                again = 1;
+            }
+            if (c == 'w' && tall < 12) {
+                tall++;
+                again = 1;
+            }
+            if (c == 's' && tall > 7) {
+                tall--;
+                again = 1;
+            }
+        }
+        if (again && kdv_start(&k, tall) != 0) {
+            return 1;
+        }
+        if (!paused) {
+            (void)kdv_run(&k, 0.05);
+        }
+        (void)fputs("\033[H", stdout);
+        kdv_frame(&k, "\033[K\n");
+        printf("tall soliton: kappa %.1f, height %.2f, speed %.2f   small: height 0.50, speed "
+               "1.00\033[K\n",
+               tall / 10.0, 0.02 * tall * tall, 0.04 * tall * tall);
+        puts("w/s taller / lower soliton  r start again  p pause  q quit\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--headless") == 0) {
@@ -586,6 +698,9 @@ int main(int argc, char **argv)
     }
     if (argc > 1 && strcmp(argv[1], "--collide") == 0) {
         return collide(argc > 2 ? argv[2] : ".");
+    }
+    if (argc > 1 && strcmp(argv[1], "--kdv") == 0) {
+        return kdv_view();
     }
     if (argc > 1 && strcmp(argv[1], "--phi4") == 0) {
         return phi4_view();

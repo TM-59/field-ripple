@@ -38,6 +38,10 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 
 - `src/phi4.c` is a separate leapfrog field for φ_tt = φ_xx − λφ(φ² − 1) with its exact kink, kink–antikink pairs and the leapfrog's conserved energy. Only `./field-ripple --phi4`, `tests/test_phi4.c` and page 8 of the handbook (S36) use it; `src/field.c` is unchanged.
 
+## KdV solitons (issue #100)
+
+- `src/kdv.c` is a separate periodic field for u_t + 6uu_x + u_xxx = 0, stepped with the Zabusky–Kruskal leapfrog scheme, with solitons to place and a crest finder. Only `./field-ripple --kdv`, `tests/test_kdv.c` and page 9 of the handbook (S37) use it; `src/field.c` is unchanged.
+
 ## BGM (2026-11-27, issue #34)
 
 - Only the browser version has BGM. `cue()` in `web/bgm.mjs` picks the track from the screen: entrance, free observation and collision screens = observatory (the base ballad); night hops = line (the battle role, pulse); scenes = story (0.7x, 0.4x in heavy scenes and while the night is paused); dawn = dawn. All instrumental. The terminal version and CSV/SVG/GIF are silent.
