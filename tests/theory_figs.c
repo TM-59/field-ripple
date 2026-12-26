@@ -848,12 +848,19 @@ static void check_residual(void)
 }
 
 /* S35: Klein-Gordon packets, measured group and phase speeds against k / omega and omega / k. */
-static int packet_run(double k, double tmax, double *vg, double *vp, double *de, Field *keep)
+/* What a packet run measured: group and phase speed and the relative energy change. */
+typedef struct {
+    double vg, vp, de;
+} PacketRun;
+
+/* Runs a packet of wavenumber k for 100 time units; copies the last level into keep if given. */
+static PacketRun packet_run(double k, Field *keep)
 {
+    const double tmax = 100.0;
     Field f;
     if (field_init(&f, (Grid){8192, -204.8, 0.05, 0.025, 1}) != 0 ||
         packet_set(&f, (PacketSpec){1e-3, k, 20.0, -100.0}) != 0) {
-        return -1;
+        exit(1);
     }
     enum { M = 401 };
     static double t[M], xc[M], ph[M];
@@ -884,16 +891,15 @@ static int packet_run(double k, double tmax, double *vg, double *vp, double *de,
         sxb += t[i] * ph[i];
     }
     double den = samples * sxx - sx * sx;
-    *vg = (samples * sxa - sx * sa) / den;
-    *vp = (samples * sxb - sx * sb) / den / k;
-    *de = field_energy(&f) / e0 - 1.0;
+    PacketRun run = {(samples * sxa - sx * sa) / den, (samples * sxb - sx * sb) / den / k,
+                     field_energy(&f) / e0 - 1.0};
     if (keep) {
         for (int j = 0; j < f.n; j++) {
             keep->cur[j] = f.cur[j];
         }
     }
     field_free(&f);
-    return 0;
+    return run;
 }
 
 static void fig_packet(void)
@@ -902,9 +908,10 @@ static void fig_packet(void)
     double vg = 0.0, vp = 0.0, de = 0.0;
     for (int i = 1; i <= 12; i++, n++) {
         double k = 0.25 * i, omega = sqrt(1.0 + k * k);
-        if (packet_run(k, 100.0, &vg, &vp, &de, NULL) != 0) {
-            exit(1);
-        }
+        PacketRun run = packet_run(k, NULL);
+        vg = run.vg;
+        vp = run.vp;
+        de = run.de;
         xs[n] = (float)k;
         ya[n] = (float)vg;
         yb[n] = (float)(k / omega);
@@ -944,9 +951,7 @@ static void fig_packet(void)
         ya[n] = (float)(end.cur[j] / 1e-3);
         yc[n] = (float)exp(-d1 * d1 / 800.0);
     }
-    if (packet_run(1.0, 100.0, &vg, &vp, &de, &end) != 0) {
-        exit(1);
-    }
+    (void)packet_run(1.0, &end);
     n = 0;
     for (int j = 1000; j < 6000; j += 2, n++) {
         yb[n] = (float)(end.cur[j] / 1e-3);

@@ -357,9 +357,15 @@ static int play(void)
 
 /* A Klein-Gordon packet seen through a window that rides with its energy centre (^): the crests
  * slide forward through the packet at v_p - v_g. Prints the measured and the predicted speeds. */
-static void packet_frame(const Field *f, double k, double t, double phase, double start,
-                         const char *eol)
+/* What the packet view has measured so far: wavenumber, time, unwrapped carrier phase and the
+ * energy centre at the start. */
+typedef struct {
+    double k, t, phase, start;
+} PacketReadout;
+
+static void packet_frame(const Field *f, PacketReadout m, const char *eol)
 {
+    double k = m.k, t = m.t, phase = m.phase, start = m.start;
     char g[PK_ROWS][PK_COLS + 1];
     for (int r = 0; r < PK_ROWS; r++) {
         memset(g[r], r == PK_ROWS / 2 ? '-' : ' ', PK_COLS);
@@ -370,7 +376,8 @@ static void packet_frame(const Field *f, double k, double t, double phase, doubl
         double x = centre - 0.5 * width + width * c / (PK_COLS - 1);
         int j = (int)lround((x - f->x0) / f->dx);
         j = ((j % f->n) + f->n) % f->n;
-        int r = PK_ROWS / 2 - (int)lround(f->cur[j] / 1e-3 * (PK_ROWS / 2));
+        const int half = PK_ROWS / 2;
+        int r = half - (int)lround(f->cur[j] / 1e-3 * half);
         if (r >= 0 && r < PK_ROWS) {
             g[r][c] = '*';
         }
@@ -454,7 +461,7 @@ static int packet_view(void)
         if (tty) {
             (void)fputs("\033[H", stdout);
         }
-        packet_frame(&f, k, t, phase, start, tty ? "\033[K\n" : "\n");
+        packet_frame(&f, (PacketReadout){k, t, phase, start}, tty ? "\033[K\n" : "\n");
         if (!tty) {
             field_free(&f);
             return 0;
