@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 400" width="720" height="400" font-family="sans-serif" font-size="12">
+<rect width="720" height="400" fill="#ffffff"/>
+<text x="70" y="26" font-size="16" font-weight="bold" fill="#222">Klein-Gordon packets: group and phase speed</text>
+<line x1="70.0" y1="44" x2="70.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="344.0" x2="700" y2="344.0" stroke="#e3e3e3"/>
+<text x="70.0" y="362" text-anchor="middle" fill="#444">0.25</text>
+<text x="62" y="348.0" text-anchor="end" fill="#444">0.0485</text>
+<line x1="196.0" y1="44" x2="196.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="284.0" x2="700" y2="284.0" stroke="#e3e3e3"/>
+<text x="196.0" y="362" text-anchor="middle" fill="#444">0.8</text>
+<text x="62" y="288.0" text-anchor="end" fill="#444">0.902</text>
+<line x1="322.0" y1="44" x2="322.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="224.0" x2="700" y2="224.0" stroke="#e3e3e3"/>
+<text x="322.0" y="362" text-anchor="middle" fill="#444">1.35</text>
+<text x="62" y="228.0" text-anchor="end" fill="#444">1.76</text>
+<line x1="448.0" y1="44" x2="448.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="164.0" x2="700" y2="164.0" stroke="#e3e3e3"/>
+<text x="448.0" y="362" text-anchor="middle" fill="#444">1.9</text>
+<text x="62" y="168.0" text-anchor="end" fill="#444">2.61</text>
+<line x1="574.0" y1="44" x2="574.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="104.0" x2="700" y2="104.0" stroke="#e3e3e3"/>
+<text x="574.0" y="362" text-anchor="middle" fill="#444">2.45</text>
+<text x="62" y="108.0" text-anchor="end" fill="#444">3.46</text>
+<line x1="700.0" y1="44" x2="700.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="44.0" x2="700" y2="44.0" stroke="#e3e3e3"/>
+<text x="700.0" y="362" text-anchor="middle" fill="#444">3</text>
+<text x="62" y="48.0" text-anchor="end" fill="#444">4.32</text>
+<rect x="70" y="44" width="630" height="300" fill="none" stroke="#888"/>
+<text x="385" y="388" text-anchor="middle" fill="#222">wavenumber k</text>
+<text transform="translate(16 194) rotate(-90)" text-anchor="middle" fill="#222">speed (c = 1)</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2" points="70.0,330.4 127.3,316.0 184.5,305.2 241.8,297.7 299.1,292.5 356.4,289.0 413.6,286.4 470.9,284.6 528.2,283.3 585.5,282.3 642.7,281.5 700.0,280.9 "/>
+<rect x="78" y="52" width="12" height="12" fill="#1f77b4"/><text x="96" y="63" fill="#222">group speed, measured</text>
+<polyline fill="none" stroke="#d62728" stroke-width="2" points="70.0,330.4 127.3,316.0 184.5,305.2 241.8,297.7 299.1,292.5 356.4,288.9 413.6,286.4 470.9,284.5 528.2,283.2 585.5,282.2 642.7,281.4 700.0,280.7 "/>
+<rect x="228" y="52" width="12" height="12" fill="#d62728"/><text x="246" y="63" fill="#222">k / omega</text>
+<polyline fill="none" stroke="#2ca02c" stroke-width="2" points="70.0,57.6 127.3,190.3 184.5,230.3 241.8,248.0 299.1,257.4 356.4,263.0 413.6,266.5 470.9,268.9 528.2,270.5 585.5,271.7 642.7,272.7 700.0,273.4 "/>
+<rect x="378" y="52" width="12" height="12" fill="#2ca02c"/><text x="396" y="63" fill="#222">phase speed, measured</text>
+<polyline fill="none" stroke="#9467bd" stroke-width="2" points="70.0,57.6 127.3,190.3 184.5,230.3 241.8,248.0 299.1,257.4 356.4,262.9 413.6,266.5 470.9,268.8 528.2,270.5 585.5,271.7 642.7,272.6 700.0,273.3 "/>
+<rect x="528" y="52" width="12" height="12" fill="#9467bd"/><text x="546" y="63" fill="#222">omega / k</text>
+</svg>

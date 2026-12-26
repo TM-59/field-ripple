@@ -20,3 +20,7 @@ Covered by: `test_line`, `story_bench --check`.
 ### REQ-collisions
 The kink–antikink pair and the breather (`src/pair.c`) match Perring–Skyrme, with the phase shift within 5 %, the frequency within 1 %, energy and momentum conserved, and second-order convergence on the grid.
 Covered by: `test_pair`.
+
+### REQ-packets
+Small Klein–Gordon packets (`src/packet.c` on the unchanged `field_step`) move at the group speed k/ω and their crests at the phase speed ω/k, each within 1 % for k = 0.5, 1 and 2, with v_p v_g = 1 within 1 % and the energy kept within 1 %.
+Covered by: `test_packet`.

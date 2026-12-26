@@ -14,6 +14,7 @@ Why the program is correct, from the repository alone: every law, theorem, numer
 4. [Boundaries and what the instruments read](04-boundaries-and-measurement.md) — grid ends, position, speed and width, the path to the screen
 5. [The Flood Line: the rules of the game layer](05-flood-line.md) — motor ramp, cell, stopping distance, parking, scenes, the call, the readout
 6. [Collisions and breathers](06-collisions-and-breathers.md) — the kink–antikink solution, passing through with a phase shift, conserved quantities, the breather, bound against free, grid limits, the collision panel
+7. [Klein–Gordon wave packets](07-packets.md) — the phase speed ω/k above light, the group speed k/ω below it, their product 1, the energy centroid and the carrier phase
 
 ## How the pieces depend on each other
 
@@ -64,6 +65,8 @@ flowchart TD
     S30 --> S33
     S28 --> S34["S34 collision panel"]
     S30 --> S34
+    S03 --> S35["S35 phase and group speed"]
+    S14 --> S35
 ```
 
 ## Coverage: statement → page → figure → code → test
@@ -104,6 +107,7 @@ flowchart TD
 | S32 | Bound below $E = 16$, free above | [6](06-collisions-and-breathers.md) | `figures/bound-unbound.svg`, `figures/threshold.svg` | `src/pair.c#sg_breather_separation`, `src/pair.c#field_fronts` | `tests/test_pair.c#test_breather_is_a_bound_pair` |
 | S33 | Grid limits: second order, no Peierls–Nabarro pinning | [6](06-collisions-and-breathers.md) | `figures/collision-grid.svg` | `src/field.c#field_step`, `src/pair.c#pair_measure_shift` | `tests/theory_figs.c#shift-order` |
 | S34 | From the solver to the collision panel | [6](06-collisions-and-breathers.md) | mermaid | `src/pair_web.c#pw_reset`, `src/pair_web.c#pw_step`, `src/pair_web.c#pw_value`, `src/pair_web.c#pw_samples`, `src/pair_web.c#pw_history` | `tests/test_pair.c#test_browser_adapter` |
+| S35 | Phase speed $\omega/k$, group speed $k/\omega$, $v_pv_g = 1$ | [7](07-packets.md) | `figures/packet-speeds.svg`, `figures/packet-snapshot.svg` | `src/packet.c#packet_set`, `src/packet.c#packet_centre`, `src/packet.c#packet_phase` | `tests/test_packet.c#test_speeds_follow_the_dispersion`, `tests/test_packet.c#test_packet_keeps_its_energy`, `tests/theory_figs.c#packet-vg-k2` |
 
 Tests named `tests/theory_figs.c#…` are measurements recorded in [figures/values.md](figures/values.md) by `make theory-figs`, not assertions of `make test`. S12–S14, S19, S21, S22, S25 and S26 are covered only that way; turning them into assertions is a follow-up.
 
@@ -119,4 +123,4 @@ These are plumbing; they appear here so that the check can tell "not a law" from
 
 ## Reading the source against this table
 
-Functions reviewed for this handbook: every declaration in `src/field.h`, `src/observer.h`, `src/line.h`, `src/pair.h`, `src/render.h`, `src/svg.h` and `src/gif.h`, plus the static helper `at` in `src/field.c` and the entry points of `src/pair_web.c` (S34). `src/main.c` (terminal program, plots and the space-time maps of `--collide`) and `src/line_web.c` (WebAssembly wrapper of `line.c`) call these functions and state no law of their own.
+Functions reviewed for this handbook: every declaration in `src/field.h`, `src/observer.h`, `src/line.h`, `src/pair.h`, `src/packet.h`, `src/render.h`, `src/svg.h` and `src/gif.h`, plus the static helpers `at` in `src/field.c` and `shape`, `side` in `src/packet.c` and the entry points of `src/pair_web.c` (S34). `src/main.c` (terminal program, plots and the space-time maps of `--collide`) and `src/line_web.c` (WebAssembly wrapper of `line.c`) call these functions and state no law of their own.

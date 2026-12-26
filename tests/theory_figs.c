@@ -4,6 +4,7 @@
  */
 #include "../src/field.h"
 #include "../src/line.h"
+#include "../src/packet.h"
 #include "../src/pair.h"
 #include "../src/svg.h"
 
@@ -846,6 +847,123 @@ static void check_residual(void)
     value("breather-residual", "same for the exact breather, omega = 0.4 (ideal 0)", worst[1], 0.0);
 }
 
+/* S35: Klein-Gordon packets, measured group and phase speeds against k / omega and omega / k. */
+/* What a packet run measured: group and phase speed and the relative energy change. */
+typedef struct {
+    double vg, vp, de;
+} PacketRun;
+
+/* Runs a packet of wavenumber k for 100 time units; copies the last level into keep if given. */
+static PacketRun packet_run(double k, Field *keep)
+{
+    const double tmax = 100.0;
+    Field f;
+    if (field_init(&f, (Grid){8192, -204.8, 0.05, 0.025, 1}) != 0 ||
+        packet_set(&f, (PacketSpec){1e-3, k, 20.0, -100.0}) != 0) {
+        exit(1);
+    }
+    enum { M = 401 };
+    static double t[M], xc[M], ph[M];
+    int samples = (int)lround(tmax / (20 * f.dt)) + 1;
+    double e0 = field_energy(&f), unwrap = 0.0, last = 0.0;
+    for (int i = 0; i < samples && i < M; i++) {
+        if (i > 0) {
+            for (int s = 0; s < 20; s++) {
+                field_step(&f);
+            }
+        }
+        double q = packet_phase(&f, k);
+        if (i > 0) {
+            unwrap += remainder(q - last, 2.0 * PI);
+        }
+        last = q;
+        t[i] = i * 20 * f.dt;
+        xc[i] = packet_centre(&f);
+        ph[i] = unwrap;
+    }
+    double sx = 0, sxx = 0, sa = 0, sxa = 0, sb = 0, sxb = 0;
+    for (int i = 0; i < samples; i++) {
+        sx += t[i];
+        sxx += t[i] * t[i];
+        sa += xc[i];
+        sxa += t[i] * xc[i];
+        sb += ph[i];
+        sxb += t[i] * ph[i];
+    }
+    double den = samples * sxx - sx * sx;
+    PacketRun run = {(samples * sxa - sx * sa) / den, (samples * sxb - sx * sb) / den / k,
+                     field_energy(&f) / e0 - 1.0};
+    if (keep) {
+        for (int j = 0; j < f.n; j++) {
+            keep->cur[j] = f.cur[j];
+        }
+    }
+    field_free(&f);
+    return run;
+}
+
+static void fig_packet(void)
+{
+    int n = 0;
+    double vg = 0.0, vp = 0.0, de = 0.0;
+    for (int i = 1; i <= 12; i++, n++) {
+        double k = 0.25 * i, omega = sqrt(1.0 + k * k);
+        PacketRun run = packet_run(k, NULL);
+        vg = run.vg;
+        vp = run.vp;
+        de = run.de;
+        xs[n] = (float)k;
+        ya[n] = (float)vg;
+        yb[n] = (float)(k / omega);
+        yc[n] = (float)vp;
+        if (i == 2) {
+            value("packet-product-k0.5", "v_g v_p measured at k = 0.5 (theory 1)", vg * vp, 1.0);
+        }
+        if (i == 8) {
+            value("packet-vg-k2", "group speed of the packet at k = 2 (theory 2 / sqrt 5)", vg,
+                  2.0 / sqrt(5.0));
+            value("packet-vp-k2", "phase speed of the crests at k = 2 (theory sqrt 5 / 2)", vp,
+                  sqrt(5.0) / 2.0);
+            value("packet-energy", "relative energy change of the k = 2 packet over t = 100", de,
+                  0.0);
+        }
+    }
+    static float vp_theory[MAXN];
+    for (int i = 0; i < n; i++) {
+        vp_theory[i] = (float)(sqrt(1.0 + (double)xs[i] * xs[i]) / xs[i]);
+    }
+    Series s[] = {{"group speed, measured", ya, "#1f77b4"},
+                  {"k / omega", yb, "#d62728"},
+                  {"phase speed, measured", yc, "#2ca02c"},
+                  {"omega / k", vp_theory, "#9467bd"}};
+    plot("packet-speeds.svg", "Klein-Gordon packets: group and phase speed", "wavenumber k",
+         "speed (c = 1)", n, s, 4);
+
+    Field end;
+    if (field_init(&end, (Grid){8192, -204.8, 0.05, 0.025, 1}) != 0 ||
+        packet_set(&end, (PacketSpec){1e-3, 1.0, 20.0, -100.0}) != 0) {
+        exit(1);
+    }
+    n = 0;
+    for (int j = 1000; j < 6000; j += 2, n++) {
+        double x = field_x(&end, j), d1 = x + 100.0 - 100.0 / sqrt(2.0);
+        xs[n] = (float)x;
+        ya[n] = (float)(end.cur[j] / 1e-3);
+        yc[n] = (float)exp(-d1 * d1 / 800.0);
+    }
+    (void)packet_run(1.0, &end);
+    n = 0;
+    for (int j = 1000; j < 6000; j += 2, n++) {
+        yb[n] = (float)(end.cur[j] / 1e-3);
+    }
+    field_free(&end);
+    Series sn[] = {{"phi / A at t = 0", ya, "#1f77b4"},
+                   {"phi / A at t = 100", yb, "#2ca02c"},
+                   {"envelope moved by v_g t", yc, "#d62728"}};
+    plot("packet-snapshot.svg", "A k = 1 packet before and after 100 time units", "x",
+         "phi / amplitude", n, sn, 3);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -880,6 +998,7 @@ int main(int argc, char **argv)
     fig_bound();
     fig_collision_grid();
     check_residual();
+    fig_packet();
     if (fclose(values) != 0) {
         return 1;
     }
