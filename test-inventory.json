@@ -14,7 +14,8 @@
         "REQ-collisions",
         "REQ-flood-line",
         "REQ-kink-physics",
-        "REQ-packets"
+        "REQ-packets",
+        "REQ-phi4"
       ],
       "description": "Only the unit testcases named with a [REQ-...] marker."
     },
