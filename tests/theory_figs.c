@@ -6,6 +6,7 @@
 #include "../src/line.h"
 #include "../src/packet.h"
 #include "../src/pair.h"
+#include "../src/phi4.h"
 #include "../src/svg.h"
 
 #include <math.h>
@@ -964,6 +965,69 @@ static void fig_packet(void)
          "phi / amplitude", n, sn, 3);
 }
 
+/* S36: the phi^4 kink, its rest energy against the coupling, and the left kink's position in
+ * kink-antikink collisions. */
+static double phi4_rest(double lambda)
+{
+    Phi4 f;
+    if (phi4_init(&f, (Grid){4001, -40.0, 0.02, 0.01, 0}, lambda) != 0) {
+        exit(1);
+    }
+    phi4_set_kink(&f, (Kink){0.0, 0.0, 1});
+    double e = phi4_energy(&f);
+    phi4_free(&f);
+    return e;
+}
+
+static void fig_phi4(void)
+{
+    int n = 0;
+    for (int i = 1; i <= 16; i++, n++) {
+        double lambda = 0.25 * i;
+        xs[n] = (float)lambda;
+        ya[n] = (float)phi4_rest(lambda);
+        yb[n] = (float)(2.0 * sqrt(2.0) / 3.0 * sqrt(lambda));
+    }
+    Series se[] = {{"phi4_energy of the static kink", ya, "#1f77b4"},
+                   {"2 sqrt(2)/3 sqrt(lambda)", yb, "#d62728"}};
+    plot("phi4-energy.svg", "phi^4 kink rest energy against the coupling", "lambda", "energy E_K",
+         n, se, 2);
+    value("phi4-rest-1", "static kink energy, lambda = 1, dx = 0.02 (theory 2 sqrt(2)/3)",
+          phi4_rest(1.0), 2.0 * sqrt(2.0) / 3.0);
+    value("phi4-rest-4", "the same, lambda = 4 (theory 4 sqrt(2)/3)", phi4_rest(4.0),
+          4.0 * sqrt(2.0) / 3.0);
+
+    const double speeds[] = {0.15, 0.35};
+    float *ys[] = {ya, yb};
+    double drift = 0.0;
+    for (int k = 0; k < 2; k++) {
+        Phi4 f;
+        if (phi4_init(&f, (Grid){8001, -80.0, 0.02, 0.01, 0}, 1.0) != 0) {
+            exit(1);
+        }
+        phi4_set_pair(&f, (Phi4Pair){20.0, speeds[k]});
+        double e0 = phi4_energy(&f);
+        n = 0;
+        for (int s = 0; s <= 15000; s++) {
+            if (s % 100 == 0) {
+                double x = phi4_kink_position(&f);
+                xs[n] = (float)(s * f.dt);
+                ys[k][n] = (float)(isnan(x) ? 0.0 : x); /* 0 once the pair has merged */
+                n++;
+            }
+            phi4_step(&f);
+            drift = fmax(drift, fabs(phi4_energy(&f) / e0 - 1.0));
+        }
+        phi4_free(&f);
+    }
+    value("phi4-collision-drift",
+          "largest relative energy change through the collisions at 0.15 and 0.35 c (limit 1e-3)",
+          drift, 0.0);
+    Series sc[] = {{"closing at 0.15 c", ya, "#1f77b4"}, {"closing at 0.35 c", yb, "#d62728"}};
+    plot("phi4-collision.svg", "phi^4 kink-antikink collisions: where the kink is", "time",
+         "kink position (0 once merged)", n, sc, 2);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -999,6 +1063,7 @@ int main(int argc, char **argv)
     fig_collision_grid();
     check_residual();
     fig_packet();
+    fig_phi4();
     if (fclose(values) != 0) {
         return 1;
     }
