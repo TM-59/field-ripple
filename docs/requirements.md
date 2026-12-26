@@ -28,3 +28,7 @@ Covered by: `test_packet`.
 ### REQ-phi4
 The φ⁴ kink (`src/phi4.c`): rest energy within 1e-3 of 2√2/3 √λ for four couplings, γE_K, position and energy of moving kinks, and the energy of a kink–antikink collision within 1e-3.
 Covered by: `test_phi4`.
+
+### REQ-kdv
+KdV solitons (`src/kdv.c`): the speed of a soliton within 1 % of twice its height and its shape within 0.5 % of 2κ²sech² for three κ, mass 4κ and momentum 8κ³/3 within 1e-6, and after a tall soliton overtakes a small one both heights within 0.5 % and the shifts within 0.02 of ±(1/κ) ln((κ₁ + κ₂)/(κ₁ − κ₂)), with mass kept within 1e-10 and momentum within 1e-4.
+Covered by: `test_kdv`.

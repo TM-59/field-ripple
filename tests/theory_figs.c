@@ -3,6 +3,7 @@
  * same solver (src/field.c) and story layer (src/line.c) the game uses; nothing is drawn by hand.
  */
 #include "../src/field.h"
+#include "../src/kdv.h"
 #include "../src/line.h"
 #include "../src/packet.h"
 #include "../src/pair.h"
@@ -1028,6 +1029,145 @@ static void fig_phi4(void)
          "kink position (0 once merged)", n, sc, 2);
 }
 
+/* Where the two solitons of the collision end up, measured against solitons run alone on the
+ * same grid for the same time. */
+typedef struct {
+    double ahead;  /* the tall soliton against a tall one alone */
+    double behind; /* the small soliton against a small one alone */
+    double lowest; /* the lowest crest seen on the way */
+} KdvShifts;
+
+static KdvCrest kdv_alone(int n, double dx, double kappa, double centre, double time)
+{
+    static Kdv k;
+    KdvCrest crest = {0.0, 0.0};
+    if (kdv_init(&k, n, dx) != 0 || kdv_add_soliton(&k, kappa, centre) != 0 ||
+        kdv_run(&k, time) != 0 || kdv_crest(&k, 0.0, 70.0, &crest) != 0) {
+        (void)fprintf(stderr, "kdv run failed\n");
+        exit(1);
+    }
+    crest.at -= 4.0 * kappa * kappa * (k.time - time);
+    return crest;
+}
+
+static KdvShifts kdv_collision(int n, double dx)
+{
+    static Kdv k;
+    KdvShifts out = {0.0, 0.0, 10.0};
+    KdvCrest tall, small;
+    if (kdv_init(&k, n, dx) != 0 || kdv_add_soliton(&k, 1.0, 10.0) != 0 ||
+        kdv_add_soliton(&k, 0.5, 25.0) != 0) {
+        (void)fprintf(stderr, "kdv setup failed\n");
+        exit(1);
+    }
+    for (int i = 0; i < 200; i++) {
+        (void)kdv_run(&k, 0.05);
+        (void)kdv_crest(&k, 0.0, 70.0, &tall);
+        out.lowest = fmin(out.lowest, tall.height);
+    }
+    (void)kdv_crest(&k, 42.0, 70.0, &tall);
+    (void)kdv_crest(&k, 20.0, 42.0, &small);
+    out.ahead = tall.at - kdv_alone(n, dx, 1.0, 10.0, k.time).at;
+    out.behind = small.at - kdv_alone(n, dx, 0.5, 25.0, k.time).at;
+    return out;
+}
+
+static void fig_kdv(void)
+{
+    static Kdv k, lone;
+    const double dx = 0.15;
+    int n = 0;
+    double shape = 0.0;
+    for (int i = 4; i <= 12; i++, n++) {
+        double kappa = 0.1 * i, height = 2.0 * kappa * kappa;
+        KdvCrest crest = {0.0, 0.0};
+        (void)kdv_init(&k, 400, dx);
+        (void)kdv_add_soliton(&k, kappa, 15.0);
+        (void)kdv_run(&k, 5.0);
+        (void)kdv_crest(&k, 0.0, 60.0, &crest);
+        xs[n] = (float)height;
+        ya[n] = (float)((crest.at - 15.0) / k.time);
+        yb[n] = (float)(2.0 * height);
+        if (i == 5 || i == 10) {
+            value(i == 5 ? "kdv-speed-0.5" : "kdv-speed-1",
+                  i == 5 ? "speed of the soliton kappa = 0.5, dx = 0.15 (theory 4 kappa^2 = 1)"
+                         : "speed of the soliton kappa = 1, dx = 0.15 (theory 4 kappa^2 = 4)",
+                  (crest.at - 15.0) / k.time, 4.0 * kappa * kappa);
+        }
+        if (i == 10) {
+            for (int j = 0; j < k.n; j++) {
+                double c = cosh(kappa * (j * k.dx - crest.at));
+                shape = fmax(shape, fabs(k.now[j] - height / (c * c)) / height);
+            }
+        }
+    }
+    Series sv[] = {{"measured", ya, "#1f77b4"}, {"twice the height", yb, "#d62728"}};
+    plot("kdv-speed.svg", "Speed of a KdV soliton against its height (dx = 0.15)", "height A",
+         "speed", n, sv, 2);
+    value("kdv-shape",
+          "largest abs(u - 2 kappa^2 sech^2) / height after 5 time units, kappa = 1 (limit 0.005)",
+          shape, 0.0);
+    (void)kdv_init(&k, 400, dx);
+    (void)kdv_add_soliton(&k, 1.0, 30.0);
+    value("kdv-mass", "mass of the soliton kappa = 1 on the grid (theory 4 kappa)", kdv_mass(&k),
+          4.0);
+    value("kdv-momentum", "its momentum (theory 8 kappa^3 / 3)", kdv_momentum(&k), 8.0 / 3.0);
+
+    (void)kdv_init(&k, 467, dx);
+    (void)kdv_add_soliton(&k, 1.0, 10.0);
+    (void)kdv_add_soliton(&k, 0.5, 25.0);
+    (void)kdv_init(&lone, 467, dx);
+    (void)kdv_add_soliton(&lone, 1.0, 10.0);
+    double mass = kdv_mass(&k), momentum = kdv_momentum(&k);
+    static float before[MAXN], during[MAXN], after[MAXN];
+    for (int j = 0; j < k.n; j++) {
+        before[j] = (float)k.now[j];
+    }
+    n = 0;
+    for (int i = 1; i <= 100; i++, n++) {
+        KdvCrest top = {0.0, 0.0}, single = {0.0, 0.0};
+        (void)kdv_run(&k, 0.1);
+        (void)kdv_run(&lone, 0.1);
+        (void)kdv_crest(&k, 0.0, 70.0, &top);
+        (void)kdv_crest(&lone, 0.0, 70.0, &single);
+        xs[n] = (float)k.time;
+        ya[n] = (float)(top.at - single.at - 4.0 * (k.time - lone.time));
+        if (i == 45) {
+            for (int j = 0; j < k.n; j++) {
+                during[j] = (float)k.now[j];
+            }
+        }
+    }
+    Series sh[] = {{"highest crest", ya, "#1f77b4"}};
+    plot("kdv-shift.svg", "How far the tall soliton gets ahead of one running alone (ln 3 = 1.099)",
+         "time", "distance ahead", n, sh, 1);
+    value("kdv-mass-drift", "relative change of the mass through the collision (theory 0)",
+          kdv_mass(&k) / mass - 1.0, 0.0);
+    value("kdv-momentum-drift",
+          "relative change of the momentum through the collision (theory 0, limit 1e-4)",
+          kdv_momentum(&k) / momentum - 1.0, 0.0);
+    for (int j = 0; j < k.n; j++) {
+        xs[j] = (float)(j * k.dx);
+        after[j] = (float)k.now[j];
+    }
+    Series sp[] = {
+        {"t = 0", before, "#7f7f7f"}, {"t = 4.5", during, "#d62728"}, {"t = 10", after, "#1f77b4"}};
+    plot("kdv-profiles.svg", "The water before, during and after the collision", "x", "u", k.n, sp,
+         3);
+
+    KdvShifts coarse = kdv_collision(467, dx), fine = kdv_collision(700, 0.1);
+    value("kdv-shift-tall", "tall soliton ahead of one run alone, dx = 0.15 (theory ln 3)",
+          coarse.ahead, log(3.0));
+    value("kdv-shift-small", "small soliton against one run alone, dx = 0.15 (theory -2 ln 3)",
+          coarse.behind, -2.0 * log(3.0));
+    value("kdv-shift-tall-0.1", "the tall soliton's shift on dx = 0.1", fine.ahead, log(3.0));
+    value("kdv-shift-small-0.1", "the small soliton's shift on dx = 0.1", fine.behind,
+          -2.0 * log(3.0));
+    value("kdv-lowest",
+          "lowest crest seen during the collision, sampled every 0.05 (theory 2 (1 - 1/4))",
+          coarse.lowest, 1.5);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1064,6 +1204,7 @@ int main(int argc, char **argv)
     check_residual();
     fig_packet();
     fig_phi4();
+    fig_kdv();
     if (fclose(values) != 0) {
         return 1;
     }

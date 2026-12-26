@@ -13,6 +13,7 @@
         "REQ-browser-adapter",
         "REQ-collisions",
         "REQ-flood-line",
+        "REQ-kdv",
         "REQ-kink-physics",
         "REQ-packets",
         "REQ-phi4"
