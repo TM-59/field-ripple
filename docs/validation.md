@@ -69,4 +69,4 @@ The local detail output is `out/smoke.json` (ignored). The four browser screensh
 
 `make plots` regenerated `docs/run.csv`, `docs/profile.svg`, `docs/push.svg`, `docs/energy.svg` and `docs/demo.gif`. All five were byte-identical to the pre-change outputs. Existing terminal controls and results are preserved. No saved data exists to migrate.
 
-Human first-use impressions, physical mobile hardware, Firefox/WebKit, real-GPU performance, long sessions and a comprehensive accessibility audit are **unverified / 未検証**. This work does not claim to complete them. No deployment or external submission was performed.
+Human first-use impressions, physical mobile hardware, Firefox/WebKit, real-GPU performance, long sessions and a comprehensive accessibility audit are **unverified**. This work does not claim to complete them. No deployment or external submission was performed.

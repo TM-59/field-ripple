@@ -1,68 +1,68 @@
-# 初回の導入(#73 B1・#74 B2・#75 B3、親 #37 の B)
+# First-time onboarding (#73 B1, #74 B2, #75 B3; part B of parent #37)
 
-導入の札(`web/coach.mjs` の `createCoach`)は、操作を 1 つずつ光らせ(黄色の外枠)、その操作を実際にした後に次へ進む。
-札は何も押さず、C の値(場・turn・電池・印・判定・物語の効き目)を変えない。読んだ・飛ばしたは同じタブの中だけ覚え、保存しない(新しいタブは未読から)。
-1 つの段は 0.8 秒は出したままにする(速い手が次の札を読み飛ばさないため)。言葉は辞書(`web/i18n.mjs`)の鍵で日英を揃える。
+The onboarding card (`createCoach` in `web/coach.mjs`) highlights one control at a time (a yellow outline) and moves on after that control is actually used.
+The card presses nothing and does not change the C values (field, turn, battery, marks, verdicts, story effects). Read and skipped states are remembered only within the same tab and are not saved (a new tab starts unread).
+Each step stays up for at least 0.8 s (so a fast hand does not skip reading the next card). The words come from keys in the dictionary (`web/i18n.mjs`), with Japanese and English kept in step.
 
-## 自由観測(B1 #73、札は `#free-coach`、図の上)
+## Free observation (B1 #73, card `#free-coach`, above the chart)
 
-| 段 | 光らせる物            | 進む条件(ページが数える物)                     | 教えること                                             |
-| -- | --------------------- | ------------------------------------------------ | ------------------------------------------------------ |
-| 1  | 始めの速さ 0.6 c      | 0 でない速さのボタンを押した                     | 動いているキンクのぴったりの形から始まり、幅は √(1 − v²) |
-| 2  | 再開 / 一時停止       | そのボタンを押した                               | 止めて t・速さ(c)・エネルギー E・幅を読む               |
-| 3  | リセット              | そのボタンを押した                               | 選んだ始めの t = 0 に戻る                               |
-| 4  | → 右へ押す            | 場が右への押し(ε)で 1 歩でも進んだ              | 一定の押しで速くなり、離すと惰性                       |
-| 5  | ← 左へ押す            | 場が左への押しで 1 歩でも進んだ                  | 逆の押しで減速する。曲線は C の計算                     |
+| Step | Highlighted | Condition to move on (counted by the page) | What it teaches |
+| -- | -- | -- | -- |
+| 1 | Starting speed 0.6 c | a non-zero speed button was pressed | it starts from the exact shape of a moving kink, with width √(1 − v²) |
+| 2 | Resume / pause | that button was pressed | pause and read t, the speed (c), the energy E and the width |
+| 3 | Reset | that button was pressed | back to t = 0 of the chosen start |
+| 4 | → Push right | the field advanced at least one step under a rightward push (ε) | a constant push speeds it up; let go and it coasts |
+| 5 | ← Push left | the field advanced at least one step under a leftward push | the opposite push slows it down. The curve is the C computation |
 
-## 夜(B2 #74、札は `#coach`、線の上の見出しの下)
+## The night (B2 #74, card `#coach`, below the heading above the line)
 
-始まりの場面(hut)を閉じた後に出る。場面が開いている間と夜明けの後は隠し、段は待ったまま。
+It appears after the opening scene (hut) is closed. It is hidden while a scene is open and after dawn, and the step waits.
 
-| 段 | 光らせる物             | 進む条件(C の値)                                   | 教えること                                                    |
-| -- | ---------------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
-| 1  | → Down the valley      | `motor` が 0.3 を超えた                              | モーターは回り始めに 2π t かかる(立ち上がりは既存のまま)      |
-| 2  | → Down the valley      | 1 の後、`motor` がほぼ 0 で turn が動いている        | 止まるのも同じくゆっくり、その後は惰性                        |
-| 3  | ← Up the valley        | `motor` が −0.3 を下回った                           | 印の手前でブレーキ、Speed, read を見る                         |
-| 4  | 線の図                 | `leg` が 1 以上(最初の印を C が達成とした)          | 腕は 1.0 以内で読みが 0.08 より遅い turn を受け取る            |
+| Step | Highlighted | Condition to move on (C values) | What it teaches |
+| -- | -- | -- | -- |
+| 1 | → Down the valley | `motor` went above 0.3 | the motor takes 2π t to spin up (the existing ramp) |
+| 2 | → Down the valley | after 1, `motor` is almost 0 and the turn is moving | it stops just as slowly, then coasts |
+| 3 | ← Up the valley | `motor` went below −0.3 | brake before the mark and watch Speed, read |
+| 4 | The line chart | `leg` is 1 or more (C counted the first mark as reached) | the arms take a turn within 1.0 whose reading is slower than 0.08 |
 
-## 新しい仕組みと場面の操作(B3 #75)
+## New mechanics and scene controls (B3 #75)
 
-| 初めて出た時(C の値)                         | 出し方                     | 言葉の鍵        |
-| --------------------------------------------- | -------------------------- | --------------- |
-| 最初の場面(hut)                             | 場面の本文の下に黄色の 1 行 | `tell-close`    |
-| 最初の選択(stones、答えが 2 つ)             | 同上                       | `tell-choice`   |
-| 電池が赤(区間 1 以降、`charge` < `redLine`)   | 夜の札に 6 秒の注記        | `tell-red`      |
-| 計器の揺れ(区間 1 以降、`wobble` > 0.1)      | 同上                       | `tell-wobble`   |
-| turn を失った(帯 2)                         | 同上                       | `tell-lost`     |
-| 電池切れ(帯 3)                              | 同上                       | `tell-dry`      |
-| 腕に速すぎた(帯 4)                          | 同上                       | `tell-knock`    |
-| 濡れた電池の漏れ(`leak` > 0)                 | 同上                       | `tell-leak`     |
+| First appearance (C value) | How it is shown | Word key |
+| -- | -- | -- |
+| The first scene (hut) | a yellow line below the scene text | `tell-close` |
+| The first choice (stones, 2 answers) | same | `tell-choice` |
+| Battery in the red (from hop 1, `charge` < `redLine`) | a 6 s note on the night card | `tell-red` |
+| Gauge wobble (from hop 1, `wobble` > 0.1) | same | `tell-wobble` |
+| A turn was lost (banner 2) | same | `tell-lost` |
+| Battery ran dry (banner 3) | same | `tell-dry` |
+| Too fast for the arms (banner 4) | same | `tell-knock` |
+| Leak of a wet battery (`leak` > 0) | same | `tell-leak` |
 
-注記は導入の段が出ていない時だけ見せる(段の方を先に読む)。選択は押すまで止まり、札も注記も答えを選ばない。
+Notes appear only when no onboarding step is showing (the step is read first). A choice waits until pressed, and neither the card nor the notes pick an answer.
 
-## 確かめ
+## Verification
 
-`make smoke` の「free walk-through: preset, pause, reset, right and left push done by real input, no Skip」と
-「flood line walk-through: motor up, let go, brake and a held mark by the driver; the first scene and the first choice explain themselves」。
-どちらも Skip を押さず、自動操作の実際のキーとクリックだけで導入が最後まで進むことを確かめる。
+"free walk-through: preset, pause, reset, right and left push done by real input, no Skip" and
+"flood line walk-through: motor up, let go, brake and a held mark by the driver; the first scene and the first choice explain themselves" in `make smoke`.
+Neither presses Skip; they confirm the onboarding runs to the end with only the real keys and clicks of the automatic driver.
 
-## 衝突とブリーザー(B4 #76、札は `#collide-coach`、「今の場」の見出しの下)
+## Collisions and breathers (B4 #76, card `#collide-coach`, below the "Current field" heading)
 
-入口の「衝突とブリーザー」から開いた時に出る(自由観測の札は出さない)。進む条件は `window.collideView`(src/pair_web.c の値)から数える。
+It appears when "Collisions & breathers" is opened from the entrance (the free observation card is not shown). The conditions are counted from `window.collideView` (values from src/pair_web.c).
 
-| 段 | 光らせる物                | 進む条件                                   | 教えること                                                       |
-| -- | ------------------------- | ------------------------------------------ | ---------------------------------------------------------------- |
-| 1  | 走らせる                  | 走りが動いた(`running`)                   | キンクと反キンクが通り抜け、ずれは走りの後に理論と並べて測る     |
-| 2  | 速さの選択                | 2 つの組で v が 0.5 以外になった           | どの選択も厳密解から始め直す。遅い組ほど大きくずれる             |
-| 3  | ブリーザー                | `mode` が 1 になった                       | しきいより遅いと離れず ω で呼吸する。ω は φ(0, t) のゼロ交差から |
-| 4  | 厳密解との最大のずれ      | ブリーザーが走った                         | ずれは格子そのものの誤差(v = 0.5 で約 0.1 rad)で新しい物理ではない |
+| Step | Highlighted | Condition to move on | What it teaches |
+| -- | -- | -- | -- |
+| 1 | Run | the run moved (`running`) | the kink and antikink pass through each other; the shift is measured after the run, next to the theory |
+| 2 | Speed choice | v became something other than 0.5 in the two-body pair | every choice restarts from the exact solution; slower pairs shift more |
+| 3 | Breather | `mode` became 1 | below the threshold they do not separate and breathe at ω. ω comes from the zero crossings of φ(0, t) |
+| 4 | Largest difference from the exact solution | the breather ran | the difference is the grid's own error (about 0.1 rad at v = 0.5), not new physics |
 
-新しい物理・人物・物語・点数は足さない。
+No new physics, characters, story or score are added.
 
-## 遊び方の頁(B5 #77)
+## How-to page (B5 #77)
 
-入口と自由観測の「? 遊び方」が開く dialog に、3 つの導入(自由観測・The Flood Line・衝突とブリーザー)の段の全文と、このタブで読んだかを並べる。
-「もう一度練習」はその導入を読んでいないことにするだけで、次にその画面を開いた時に札が最初の段から出る(数えた操作も空に戻す)。
-C の場・夜・衝突の値には触れず、何も保存しない(新しいタブは未読から)。練習の結果は物語の進みや場の配列に混ざらない(札は数えるだけ)。
+The dialog opened by "? How to play" on the entrance and in free observation lists the full text of the steps of the 3 onboardings (free observation, The Flood Line, collisions and breathers) and whether each was read in this tab.
+"Practise again" only marks that onboarding as unread, so its card starts from the first step the next time that screen opens (the counted actions are emptied too).
+It never touches the C values of the field, the night or the collisions, and saves nothing (a new tab starts unread). Practice results never mix into the story's progress or the field arrays (the card only counts).
 
-`make smoke` の「collisions walk-through done by the runs; how-to page lists 3 lessons with their read state, Practise again forgets one」が確かめる。
+"collisions walk-through done by the runs; how-to page lists 3 lessons with their read state, Practise again forgets one" in `make smoke` checks it.

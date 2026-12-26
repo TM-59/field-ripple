@@ -1,49 +1,49 @@
-# The Flood Line の成果と進行の見せ方(#70・#71・#72、親 #37 の A)
+# Achievements and progress in The Flood Line (#70, #71, #72; part A of parent #37)
 
-成果は The Flood Line だけ。自由観測・衝突とブリーザーの測定図には勝ち負けの演出を足さない(人物・物語・架空の点数を足さない)。
-演出は描画の層(`web/celebrate.mjs` と `web/app.mjs` の `drawLineMoments`・`legResult`)だけで、
-turn・電池・印・判定(C の `PARK_DX`・`PARK_V`・`PARK_T`)・モーターの立ち上がり・物語の効き目・bench は変えない。乱数は使わない(しぶきは黄金角)。
+Achievements exist only in The Flood Line. The measurement charts of free observation and of collisions and breathers get no win or loss effects (no characters, story or invented score).
+The effects live only in the drawing layer (`web/celebrate.mjs` and `drawLineMoments` / `legResult` in `web/app.mjs`);
+the turn, battery, marks, verdicts (C's `PARK_DX`, `PARK_V`, `PARK_T`), the motor ramp, the story effects and the bench do not change. No randomness (the splashes use the golden angle).
 
-## 成果の瞬間(A1 #70・A3 #72)
+## Moments of achievement (A1 #70, A3 #72)
 
-| 瞬間(C の値)                                         | 何が                                                                                     | どれだけ画面を埋めるか | 秒数                         |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------- | ---------------------------- |
-| 区間の終わりの場面が開く(`leg` が増える、stones・bell) | 場面の上に結果の札: 「区間 n / 5 達成」の大文字・5 つの粒・残りの電池・失敗・赤の時間    | 場面の枠の幅いっぱい   | 場面を閉じるまで             |
-| 印の達成の帯(`banner` = 1、場面なし)                | 線の全面に緑の光・印に立つ turn から広がる波紋 3 本・しぶき 36・「区間 n / 5 達成」「印に止めた · 鐘が鳴る」の大文字。小さな緑の帯の代わり | 線の図の全面           | 2.4 秒(場面が開けば止める)  |
-| 夜明け(場面 dawn、結末)                             | 結末の上に金の札: 「5 / 5 区間を運んだ · 夜明け」・粒・残りの電池・失敗・赤の時間・夜の時計 | 場面の枠の幅いっぱい   | 場面を閉じるまで             |
+| Moment (C value) | What | How much of the screen | Seconds |
+| -- | -- | -- | -- |
+| The scene at the end of a hop opens (`leg` grows; stones, bell) | a result card above the scene: a large "Hop n / 5 done", 5 dots, battery left, failures, time in the red | the full width of the scene frame | until the scene is closed |
+| The mark banner (`banner` = 1, no scene) | green light over the whole line, 3 ripples spreading from the turn standing on the mark, 36 splashes, large "Hop n / 5 done" and "Held on the mark · the bell rings", instead of the small green banner | the whole line chart | 2.4 s (stops if a scene opens) |
+| Dawn (scene dawn, the ending) | a gold card above the ending: "5 / 5 hops carried · dawn", dots, battery left, failures, time in the red, the night's clock | the full width of the scene frame | until the scene is closed |
 
-印の達成の帯が実際に図に出るのは区間 1 の後だけ(区間 2 の bell の答えはすぐ重い場面 spill を開き、C が帯を消す。区間 3・4 の後は重い場面)。
+The mark banner actually shows on the chart only after hop 1 (the bell answer of hop 2 opens the heavy scene spill at once and C clears the banner; after hops 3 and 4 come heavy scenes).
 
-## 達成と混同しない物
+## Not to be confused with achievement
 
-| 状態                                                         | 見せ方                                                                                         |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| 失敗(`fails`、turn を失う・電池切れ・腕に当たる)             | 既存の失敗の帯(琥珀)のまま。結果の札では「失敗」(outcome)を琥珀の行。光・波紋は出さない       |
-| 赤の時間(`red`、resource)                                   | 結果の札で失敗と別の行(0 でない時は琥珀)。outcome(失敗・夜の時計)と混ぜない                 |
-| 重い場面(spill・ford・cut)                                 | C が帯を消す。区間の終わりの ford・cut は灰色の 1 行「区間 n / 5 に到達」だけで、緑・金・光は出さない。走っている光も止める。spill は区間の終わりではないので札なし |
-| 始まりの場面(hut)                                          | 札なし                                                                                         |
+| State | How it is shown |
+| -- | -- |
+| Failures (`fails`: losing the turn, running dry, hitting the arms) | the existing failure banner (amber) as before. On the result card "failures" (an outcome) is an amber row. No light or ripples |
+| Time in the red (`red`, a resource) | a separate row from failures on the result card (amber when not 0). Never mixed with the outcomes (failures, the night's clock) |
+| Heavy scenes (spill, ford, cut) | C clears the banner. ford and cut at the end of a hop show only one grey line "Reached hop n / 5", without green, gold or light, and any running light stops. spill is not the end of a hop, so no card |
+| The opening scene (hut) | no card |
 
-## 進行中(A2 #71)
+## In progress (A2 #71)
 
-| 何が                             | 置き場                  | 読む値(C)                                                                  |
-| -------------------------------- | ----------------------- | --------------------------------------------------------------------------- |
-| 電池(外の輪・赤の線の印)       | 線の図の右上の隅(72 px) | `charge`・`redLine`(満ちる目盛りは側の表の電池の棒と同じ 0.8)              |
-| 濡れた電池の漏れ                 | 同上(外の輪の先の滴)  | `leak` > 0 の間だけ                                                         |
-| 印との近さ(内の輪)             | 同上                    | 本当の値 `remaining` と区間の長さ `target − from`。腕の届く 1.0(`PARK_DX`)の内で緑 |
-| 鐘を鳴らし続けた時間             | 同上(内側の細い輪)    | `held` / `holdNeed`                                                         |
-| 針の読みの速さ                   | 同上(中央の数字 c)    | 揺れる読み `vRead`。腕が受け取る 0.08(`PARK_V`)未満で緑                    |
-| 区間                             | 同上(下の 5 つの粒)   | `leg`                                                                       |
-| モーターが回っている / 電池が赤 | 線の図の外枠(青 / 琥珀) | `motor`・`drift`・`charge` < `redLine`                                      |
+| What | Where | Value read (C) |
+| -- | -- | -- |
+| Battery (outer ring, red-line mark) | top-right corner of the line chart (72 px) | `charge`, `redLine` (the full scale is 0.8, the same as the battery bar in the side table) |
+| Leak of a wet battery | same (a drop at the tip of the outer ring) | only while `leak` > 0 |
+| Closeness to the mark (inner ring) | same | the true value `remaining` and the hop length `target − from`. Green within the arms' reach of 1.0 (`PARK_DX`) |
+| Time the bell has kept ringing | same (thin inner ring) | `held` / `holdNeed` |
+| Speed of the needle reading | same (the number c in the centre) | the wobbling reading `vRead`. Green below 0.08 (`PARK_V`), which the arms accept |
+| Hop | same (5 dots below) | `leg` |
+| Motor running / battery in the red | the outer frame of the line chart (blue / amber) | `motor`, `drift`, `charge` < `redLine` |
 
-印との近さは本当の値、中央の速さは揺れる読み(物語の「速度計の揺れ」を消さない)。側の表の数字はそのまま残す。
-場面が開いている間と夜明けの後は出さない。側の説明に「隅の計器」の凡例を日英で足した。
+Closeness to the mark is the true value; the speed in the centre is the wobbling reading (keeping the story's "speedometer wobble"). The numbers in the side table stay.
+Nothing is shown while a scene is open or after dawn. A legend for the "corner gauge" was added to the side description in Japanese and English.
 
-## 動きを減らす設定
+## Reduced motion
 
-`prefers-reduced-motion: reduce` では、波紋・しぶき・文字の跳ねを出さず、緑の光と文字を止めたまま 2.4 秒で薄くする。外枠は脈打たず一定。
+With `prefers-reduced-motion: reduce`, ripples, splashes and bouncing text are not shown; the green light and the text stay still and fade over 2.4 s. The outer frame does not pulse.
 
-## 確かめ
+## Verification
 
-`make smoke` の「flood line: result cards on the 5 leg ends …, the burst after leg 1 only, the corner gauge while a leg runs」。
-実画面は `docs/images/line-held.jpg`(達成の光)・`line-choice.jpg`(区間の札)・`line-bottom.jpg`(重い場面の 1 行)・
-`line-ending-ford.jpg`・`line-ending-siren.jpg`(夜明けの札)・`line-play.jpg`(隅の計器)。
+"flood line: result cards on the 5 leg ends …, the burst after leg 1 only, the corner gauge while a leg runs" in `make smoke`.
+Real screenshots: `docs/images/line-held.jpg` (the achievement light), `line-choice.jpg` (the hop card), `line-bottom.jpg` (the one line of a heavy scene),
+`line-ending-ford.jpg` and `line-ending-siren.jpg` (the dawn card), `line-play.jpg` (the corner gauge).
