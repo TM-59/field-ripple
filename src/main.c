@@ -620,7 +620,8 @@ static void kdv_frame(const Kdv *k, const char *eol)
 }
 
 /* KdV solitons (handbook S37): a tall soliton overtakes a small one and both come out
- * unchanged. Without a terminal it prints the water before, during and after the collision. */
+ * unchanged. Without a terminal it prints the water at the start, at the centre of the
+ * collision (t = 4.46, where the single hump is lowest) and at t = 10. */
 static int kdv_view(void)
 {
     static Kdv k;
@@ -630,9 +631,9 @@ static int kdv_view(void)
     }
     if (!isatty(STDIN_FILENO)) {
         kdv_frame(&k, "\n");
-        (void)kdv_run(&k, 5.0);
+        (void)kdv_run(&k, 4.46);
         kdv_frame(&k, "\n");
-        (void)kdv_run(&k, 5.0);
+        (void)kdv_run(&k, 5.54);
         kdv_frame(&k, "\n");
         return 0;
     }
