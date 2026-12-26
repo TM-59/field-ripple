@@ -1,74 +1,73 @@
-# BGM(M63 #34、親 TM-59/project-context#598)
+# BGM (M63 #34)
 
-方針(project-context 20-stacks.md「ゲームの BGM」): 基調はバラード。戦闘の役と物語は別の曲で、場面の切り替えで替える。歌は文字を読まない場面だけ。
+Policy (the owner's game BGM rules): the base is a ballad. The battle role and the story use separate tracks, switched with the scene. Songs with vocals only where no text is read.
 
-## 鳴らす経路
+## Playback path
 
-ブラウザー版(C の物理を Emscripten で動かす頁)だけに Web Audio の再生を足した。物理は C のまま、JS は画面から曲を選ぶだけ。
-端末版・CSV/SVG/GIF は無音のまま。別の頁は無い(衝突とブリーザーの画面は同じ頁の中なので基調の曲)。
-曲は最初の操作の後に `bgm/list.json` と `bgm/<曲>.ogg` を読む(初期ロードに入れない)。読めない・復号できない曲は無音のまま遊びを止めない。
+Web Audio playback was added only to the browser version (the page that runs the C physics with Emscripten). The physics stays in C; JS only picks the track from the screen.
+The terminal version and CSV/SVG/GIF stay silent. There is no separate page (the collisions and breathers screen is inside the same page, so it uses the base track).
+The tracks `bgm/list.json` and `bgm/<track>.ogg` are loaded after the first interaction (not in the initial load). A track that cannot be loaded or decoded stays silent without stopping play.
 
-## 場面 → 曲
+## Scene → track
 
-| 画面 | 曲 | 強さ |
+| Screen | Track | Level |
 |---|---|---|
-| 入口・自由観測(Free observation)・衝突とブリーザー | observatory(基調のバラード) | 1 |
-| The Flood Line の夜を走らせる間(区間) | line(戦闘の役、pulse) | 1(夜の一時停止は 0.4) |
-| 夜の場面(hut・stones・bell) | story | 0.7 |
-| 重い場面(spill・ford・cut) | story | 0.4 |
-| 夜明けの場面(結末、dawn) | dawn | 1 |
+| Entrance, free observation, collisions and breathers | observatory (the base ballad) | 1 |
+| While running a night of The Flood Line (hops) | line (the battle role, pulse) | 1 (0.4 while the night is paused) |
+| Night scenes (hut, stones, bell) | story | 0.7 |
+| Heavy scenes (spill, ford, cut) | story | 0.4 |
+| The dawn scene (the ending, dawn) | dawn | 1 |
 
-戦う相手・主戦は無い。turn を送って印に止める区間を戦闘の役にした。自由観測は押すまで止まった状態が普通なので一時停止で下げない。場面は選択を押すまで止まる(時間で流れない)。判定は `web/bgm.mjs` の `cue()`(画面の mode・場面・重さ・夜の一時停止だけを読む)。
+There is no opponent or main fight. The hops, where a turn is sent and held on a mark, take the battle role. Free observation normally waits until pressed, so pausing does not lower it. Scenes wait until a choice is pressed (they are not time-driven). The decision is `cue()` in `web/bgm.mjs` (it reads only the screen mode, the scene, its weight and whether the night is paused).
 
-- 切り替えは 2.5 秒の交差フェード。一時停止は 0.4 倍。
-- **全部器楽**: どの場面も文字か計器を読むので、歌入りは作らない。
-- 消音: 見出しの ♪(44px)と `M`。保存はしない(この repo は保存機能を持たない)。消音は出口(master)でも切るので、交差フェードで消えていく前の曲も同時に黙る(TM-59/project-context#668 の穴を最初から作らない)。
+- Switching is a 2.5 s crossfade. Pause is 0.4x.
+- **All instrumental**: every scene reads text or instruments, so no vocal tracks were made.
+- Mute: ♪ (44px) in the header and `M`. Not saved (this repository has no saving). Mute also cuts at the output (master), so a track still fading out in a crossfade goes silent at the same time (avoiding from the start a gap found in another project).
 
-## 曲(採用・門の値)
+## Tracks (chosen take and gate values)
 
-| 場面(曲) | 鳴る画面 | 門 | 採用 | 通過 | ループ | LUFS / 山 | 継ぎ目の音色 | 落ち込み / 静かな窓 | 大きさ |
+| Scene (track) | Screens | Gate | Chosen | Passed | Loop | LUFS / peak | Seam timbre | Dip / quiet window | Size |
 |---|---|---|---|---|---|---|---|---|---|
-| observatory | 基調(入口・自由観測・衝突とブリーザーの画面) | soft | observatory-c1-s916 | 12/12 | 21.818 秒 | -15.9 / -2.2 dBFS | 0.44 | 0.0 秒 / 0.0 | 480,881 B |
-| line | 戦闘の役(The Flood Line の区間で turn を送る間) | pulse 54.1 BPM(計画 108) | line-c0-s911 | 10/12 | 35.662 秒 | -16.0 / -3.9 dBFS | 0.47 | 0.0 秒 / 0.0 | 845,449 B |
-| story | 物語(The Flood Line の場面。重い場面と一時停止は 0.4 倍) | soft | story-c0-s916 | 9/12 | 25.714 秒 | -16.0 / -1.8 dBFS | 0.49 | 1.5 秒 / 0.098 | 518,557 B |
-| dawn | 結末(夜の終わりの場面) | soft | dawn-c0-s916 | 11/12 | 16.0 秒 | -16.0 / -1.2 dBFS | 0.54 | 0.0 秒 / 0.0 | 374,270 B |
+| observatory | base (entrance, free observation, collisions and breathers screens) | soft | observatory-c1-s916 | 12/12 | 21.818 s | -15.9 / -2.2 dBFS | 0.44 | 0.0 s / 0.0 | 480,881 B |
+| line | battle role (while sending turns in the hops of The Flood Line) | pulse 54.1 BPM (planned 108) | line-c0-s911 | 10/12 | 35.662 s | -16.0 / -3.9 dBFS | 0.47 | 0.0 s / 0.0 | 845,449 B |
+| story | story (The Flood Line scenes; 0.4x in heavy scenes and while paused) | soft | story-c0-s916 | 9/12 | 25.714 s | -16.0 / -1.8 dBFS | 0.49 | 1.5 s / 0.098 | 518,557 B |
+| dawn | ending (the scene at the end of the night) | soft | dawn-c0-s916 | 11/12 | 16.0 s | -16.0 / -1.2 dBFS | 0.54 | 0.0 s / 0.0 | 374,270 B |
 
-計 2,219,157 B(4 曲)。通過 42/48。全候補の値は `docs/bgm/gate.md`、生の値は `docs/bgm/report.json`。
+Total 2,219,157 B (4 tracks). 42/48 passed. The values of every candidate are in `docs/bgm/gate.md`, the raw values in `docs/bgm/report.json`.
 
-## 作り方
+## How they were made
 
-1. 計画: `docs/bgm/plan.json`(場面 × caption 2 × seed 6、seed 911〜916。他の作品と同じ caption・seed を使わない)。caption は音の特徴だけで、曲名・作者・作品名を書かない。
-2. 生成: ACE-Step 1.5 turbo(MIT、steps 8)を Colab の L4 で 1 回の確保(計算枠 587.62 → 587.5、端末からの 1 回 297.0 秒、48 本)。
-   `cd ~/dev/local-llm-ops && .venv/bin/python -m tools.colab bgm --repo <この repo> --out <dir> --backend colab --gpu L4`
-   Colab が使えない時の落ちる先は `scripts/bgm_gen.py`(手元の CPU、local-llm-ops の music venv)。
-3. 門と書き出し: `~/.local/share/local-llm-ops/genvenv/music/bin/python scripts/bgm_bake.py --takes <dir>`(ffmpeg が要る)。
-   門は spot-gap #33・td-games #38 と同じ値で緩めていない: soft(バラード・物語・結末)は local-llm-ops `tools/genmodels/mood.py` の soft の門、pulse(戦闘の役)は PULSE_GATE + テンポ ±5%、全部に -16 LUFS ±1.5・山 -1 dBFS・継ぎ目の音色の跳び 2 倍以下・12 dB の落ち込み 2 秒以下、pulse は静かな窓の割合 0.10 以下、soft のループは 16 秒以上。
-   この repo の scripts/ は Ruff ALL・mypy strict の対象なので、spot-gap の `scripts/bgm_bake.py` を同じ門のまま書き直した(soundfile・matplotlib を使わず ffmpeg で読み書き・作図)。門の判定が元の script と一致することは current-swimmer #34 で 48 本を照合して確かめた(同じ script)。
-4. 出所と利用条件: 曲は ACE-Step 1.5(MIT、出力に第三者の権利の主張なし)で手元の計画から生成した独自の音源。第三者の音源・歌詞・旋律は使っていない。外部の生成 AI・API key は使っていない。
+1. Plan: `docs/bgm/plan.json` (scene × 2 captions × 6 seeds, seeds 911 to 916. No caption or seed is shared with other works). Captions describe only the sound and never name a song, composer or work.
+2. Generation: ACE-Step 1.5 turbo (MIT, 8 steps) on a Colab L4 in one allocation (compute units 587.62 → 587.5, 297.0 s for one run from the terminal, 48 takes), driven by the owner's private tooling.
+   When Colab is not available, the fallback is `scripts/bgm_gen.py` (local CPU).
+3. Gate and export: `python scripts/bgm_bake.py --takes <dir>` in the music environment (needs ffmpeg).
+   The gate uses the same values as the owner's other games, without loosening: soft (ballad, story, ending) uses the soft gate of the owner's mood checker, pulse (battle role) uses PULSE_GATE + tempo ±5%; all have -16 LUFS ±1.5, peak -1 dBFS, a seam timbre jump of 2x or less and a 12 dB dip of 2 s or less; pulse has a quiet-window share of 0.10 or less, and soft loops are 16 s or longer.
+   The scripts/ of this repository are under Ruff ALL and mypy strict, so the original `scripts/bgm_bake.py` from another game was rewritten with the same gate (reading, writing and plotting with ffmpeg instead of soundfile or matplotlib). That the gate verdicts match the original script was confirmed in current-swimmer #34 by comparing 48 takes (the same script).
+4. Origin and terms: the tracks are original audio generated with ACE-Step 1.5 (MIT, no third-party rights claimed over the output) from the local plan. No third-party audio, lyrics or melodies are used. No external generative AI or API key is used.
 
-## 波形とスペクトル(自分で見た所見)
+## Waveforms and spectra (own observations)
 
-画像は 2 周つないだ物で、真ん中が継ぎ目(上が波形、下が対数の周波数のスペクトル)。
+Each image joins 2 loops, with the seam in the middle (waveform on top, log-frequency spectrum below).
 
-- `observatory`: 音数の少ない旋律と和音が途切れずに続き、頭の 3 秒だけ高い帯が厚い。継ぎ目で段差は見えない(音色の跳び 0.44)。
-- `line`: 拍が等間隔に続く。継ぎ目の直前の約 1.5 秒だけ打楽器と低い帯が抜ける(1 周 35.7 秒に 1 回のつなぎの形。音量は中央値から 12 dB までは落ちず、落ち込み 0 秒・静かな窓 0)。
-- `story`: 句の間が静かで、句ごとに膨らむ。最も長い静けさは 1.5 秒(門 2 秒の内)、静かな窓の割合 0.098。
-- `dawn`: ループの頭に強い 1 打(山 -1.2 dBFS、門 -1 dBFS の内)があり、その後は細かい音が続く。1 周 16.0 秒ごとにこの 1 打が戻る。
+- `observatory`: a sparse melody and chords continue without a break; only the first 3 s have a thicker high band. No step is visible at the seam (timbre jump 0.44).
+- `line`: the beat continues at even intervals. Only about 1.5 s just before the seam lose the percussion and the low band (a transition once per 35.7 s loop; the level never drops 12 dB below the median, dip 0 s, quiet window 0).
+- `story`: quiet between phrases, swelling in each phrase. The longest quiet is 1.5 s (inside the 2 s gate), quiet-window share 0.098.
+- `dawn`: one strong hit at the head of the loop (peak -1.2 dBFS, inside the -1 dBFS gate), followed by fine notes. The hit returns every 16.0 s loop.
 
-人の試聴は門にしない(客観の門を通した物だけを採る)。
+Listening by a person is not a gate (only takes that passed the objective gate are used).
 
-## 試験
+## Tests
 
-- `node scripts/bgm-smoke.mjs`(ローカル専用、port `FR_BGM_PORT` 既定 22081、記録 `docs/bgm/smoke.json`):
+- `node scripts/bgm-smoke.mjs` (local only, port `FR_BGM_PORT` default 22081, record `docs/bgm/smoke.json`):
 - nothing fetched before the first press
-- observatory plays(出口 -21.3 dBFS)
-- story plays(出口 -25.9 dBFS)
-- mute during a crossfade silences the fading track too(出口 -120 dBFS)
-- line plays(出口 -17.8 dBFS)
-- pause ducks(出口 -17.8 → -36.9 dBFS)
-- ♪ mutes and restores(出口 -120 → -26.4 dBFS)
+- observatory plays (output -21.3 dBFS)
+- story plays (output -25.9 dBFS)
+- mute during a crossfade silences the fading track too (output -120 dBFS)
+- line plays (output -17.8 dBFS)
+- pause ducks (output -17.8 → -36.9 dBFS)
+- ♪ mutes and restores (output -120 → -26.4 dBFS)
 - cues: heavy scenes story 0.4x, dawn, entry and observatory (paused or not) observatory
 - dist bytes
-- dist 2,608,745 B(10 MB の門の内。BGM 4 曲 2,219,157 B を含む)。
-- 既存の `make test`(物理・GIF・物語・衝突、`story_bench --check` 8 行一致)と `node scripts/smoke.mjs`(19 項目、夜を実入力で走らせる)は変わらず通る。
-- 遊べる門(`bin/playability-gate.py`、main と branch を同じ時間帯 2026-11-27 08:44): main 7/7・branch 7/7(②タップで進行 p 10.7 / l 12 秒 → 10.3 / 13 秒)。
+- dist 2,608,745 B (inside the 10 MB gate, including the 4 BGM tracks at 2,219,157 B).
+- The existing `make test` (physics, GIF, story, collisions, `story_bench --check` 8 rows identical) and `node scripts/smoke.mjs` (19 items, running a night with real input) still pass unchanged.
+- Playability gate (the owner's checker, main and the branch in the same window, 2026-11-27 08:44): main 7/7, branch 7/7 (② tap to progress p 10.7 / l 12 s → 10.3 / 13 s).

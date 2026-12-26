@@ -597,22 +597,22 @@
     "choices": {
       "stones": {
         "ok": true,
-        "why": "準支配(選択の点を半分): 0>1 得 seconds / 1 の得 なし",
+        "why": "quasi-dominated (half the choice points): 0>1 gains seconds / no gain for 1",
         "dominated": [],
         "flat": [],
         "quasi": [
-          "0>1 得 seconds / 1 の得 なし"
+          "0>1 gains seconds / no gain for 1"
         ],
         "felt_missing": [],
         "unfelt": []
       },
       "ford": {
         "ok": true,
-        "why": "準支配(選択の点を半分): 0>1 得 fails / 1 の得 なし",
+        "why": "quasi-dominated (half the choice points): 0>1 gains fails / no gain for 1",
         "dominated": [],
         "flat": [],
         "quasi": [
-          "0>1 得 fails / 1 の得 なし"
+          "0>1 gains fails / no gain for 1"
         ],
         "felt_missing": [],
         "unfelt": []
@@ -799,7 +799,7 @@
     },
     "progress": {
       "ok": true,
-      "value": "p:7.1 / l:7.1 (上限 25s)"
+      "value": "p:7.1 / l:7.1 (limit 25s)"
     },
     "console": {
       "ok": true,
@@ -807,17 +807,17 @@
     },
     "text": {
       "ok": true,
-      "value": "14.0px (p) 「FIELD RIPPLE」",
+      "value": "14.0px (p) \"FIELD RIPPLE\"",
       "min": 14
     },
     "tap": {
       "ok": true,
-      "value": "165×44 (p) 「∿\nFIELD RIPPLE」",
+      "value": "165×44 (p) \"∿\nFIELD RIPPLE\"",
       "min": 44
     },
     "orient": {
       "ok": true,
-      "value": "p:画面の59% / l:画面の61%"
+      "value": "p:59% of the screen / l:61% of the screen"
     }
   },
   "download_bytes": 335442,

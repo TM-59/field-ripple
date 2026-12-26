@@ -1,22 +1,22 @@
-# 要件(field-ripple)
+# Requirements (field-ripple)
 
-今のコードとテストから起こした要件。基準の数値は README の Tests 節と各テストの出力が出どころ。
-対応は名前の宣言で、要件を満たすことの意味的な証明ではない。`make check` の trace は、
-下の ID を名前に持つ CTest の testcase(`tests/ctest/CMakeLists.txt`)だけを集める(M61)。
+Requirements derived from the current code and tests. The reference numbers come from the Tests section of the README and the output of each test.
+The links are declared by name and are not a semantic proof that the requirement holds. The trace in `make check` collects
+only the CTest testcases (`tests/ctest/CMakeLists.txt`) whose names carry the IDs below (M61).
 
 ### REQ-kink-physics
-sine-Gordon のキンク(`src/field.c`)が解析解に従う: 静止エネルギー 8、`x = vt`、エネルギー `8γ` を 1e-3 で保存、
-v = 0, 0.6, 0.9 で最大勾配 `2γ`(ローレンツ収縮)、小さな波が `ω² = k² + 1`、押しが `p/E` に一致。
-対応: `test_field`。
+The sine-Gordon kink (`src/field.c`) follows the analytic solution: rest energy 8, `x = vt`, energy `8γ` conserved to 1e-3,
+maximum gradient `2γ` at v = 0, 0.6, 0.9 (Lorentz contraction), small waves with `ω² = k² + 1`, and a push that matches `p/E`.
+Covered by: `test_field`.
 
 ### REQ-browser-adapter
-ブラウザー用アダプター(`src/observer.c`)が端末版の解法と一致し、標本と入力の範囲を検査し、押す向き・有限領域での停止・リセットが正しい。
-対応: `test_observer`。
+The browser adapter (`src/observer.c`) matches the terminal version's solver, checks the ranges of samples and input, and gets the push direction, the stop in the finite domain and reset right.
+Covered by: `test_observer`.
 
 ### REQ-flood-line
-物語「The Flood Line」(`src/line.c`)の場面の順・物語の数値・重い場面の静けさ・両方の選択を検査し、bench の代表 8 行が `docs/narrative/` とバイト一致する。
-対応: `test_line`・`story_bench --check`。
+The scene order, story numbers, quiet heavy scenes and both choices of the story "The Flood Line" (`src/line.c`) are checked, and the 8 representative bench rows match `docs/narrative/` byte for byte.
+Covered by: `test_line`, `story_bench --check`.
 
 ### REQ-collisions
-キンク–反キンクとブリーザー(`src/pair.c`)が Perring–Skyrme と一致し、位相のずれ 5 % 以内、振動数 1 % 以内、エネルギーと運動量を保ち、格子で 2 次収束する。
-対応: `test_pair`。
+The kink–antikink pair and the breather (`src/pair.c`) match Perring–Skyrme, with the phase shift within 5 %, the frequency within 1 %, energy and momentum conserved, and second-order convergence on the grid.
+Covered by: `test_pair`.

@@ -1,20 +1,16 @@
 # field-ripple
 
 Push a sine-Gordon kink with a field and watch it behave like a relativistic particle. A C11 scalar field theory in 1+1 dimensions, `φ_tt = φ_xx − sin φ`, a standard toy model that shares its structure with quantum field theory.
-(C言語の1+1次元スカラー場シミュレータ。場の孤立波(キンク)を押して、ローレンツ収縮と速度の上限を観察します。)
 
 **Theory handbook:** [docs/theory](docs/theory/README.md) states every law, numerical rule and game rule the code relies on (34 statements), each with a figure, the function that implements it and the test or measurement that checks it. `make theory-figs` regenerates the figures from the solver; `make theory-check` verifies the coverage table.
-(理論の手引き: コードが拠る法則・数値計算の規則・ゲームの規則を、図・実装箇所・検査とともに `docs/theory` にまとめています。)
 
 The browser observatory uses the same C solver, with live field and energy-density plots, a stationary reference curve, keyboard/touch forces and an original illustrated laboratory.
-(同じ C の計算をブラウザーでも実行し、場・エネルギー密度・ローレンツ収縮を実測表示します。)
 
 ![Observatory entrance with the original laboratory illustration](docs/images/title.jpg)
 
 ## The Flood Line
 
 The Turn Line is a mile of pendulums on a wire coupled by torsion springs, the mechanical model of the sine-Gordon equation: a full turn of the chain (the kink) runs along it like a particle, and a winding motor puts the same torque on every pendulum (the bias `ε`). Tonight the river is rising. You keep the relay hut in the middle of the line and carry five turns between the marks; each turn that stands still on a mark rings that mark's bell. Ada keeps the dam hut at the top, Kit the catch arms at Lowfield at the bottom.
-(洪水の夜、振り子の鎖 = sine-Gordon の力学模型で、turn(キンク)を 5 回、印まで運んで止める物語の層。)
 
 - Hold **→ / D** (down the valley) or **← / A** (up the valley). The motor takes one period of the line's slowest ringing (2π t) to spin up and down, so you brake early. Bring the turn to the green mark and let it stand still with the motor off.
 - The cell drains while the motor turns. In the red it is a crisis; empty, the motor stops (Kit cranks it, or later the turn is lost and Ada winds a fresh one).
@@ -32,7 +28,6 @@ The Turn Line is a mile of pendulums on a wire coupled by torsion springs, the m
 ## Collisions and breathers
 
 A kink and an antikink thrown at each other pass straight through: no reflection, no annihilation. Each comes out ahead of the path it would have taken alone by `2 √(1 − v²) ln(1/v)` (Perring–Skyrme). Below the energy of two resting kinks (16) the pair cannot part and becomes a breather that oscillates in place at `ω = √(1 − ν²)` with energy `16 √(1 − ω²)`. `src/pair.c` holds the exact solutions and the measurements; the solver is the unchanged `src/field.c`.
-(キンクと反キンクの衝突は通り抜け、位相のずれ `2√(1−v²) ln(1/v)` だけ前に出る。エネルギー 16 未満では束縛されたブリーザーになる。)
 
 ![Space-time maps: a pair at v = 0.5 passing through (left), a breather at ω = 0.3 (right)](docs/collision.gif)
 
@@ -85,7 +80,7 @@ The page opens on The Flood Line; **Free observation** opens the original observ
 
 The browser observation stops at `|x| ≥ 75` or `t ≥ 120`, before the kink reaches the finite grid edge. Reset to continue with a new observation. Focus loss pauses and releases held inputs. No save data, random numbers, external fonts or external requests are used.
 
-### Actual screens / 実画面
+### Actual screens
 
 Before M4: the existing terminal field rendering, retained below and in the animated demo.
 
@@ -143,7 +138,7 @@ make test-e2e     # make smoke
 
 Each program is one CTest testcase (`tests/ctest/CMakeLists.txt`). A shared local runner runs them in a temporary copy of the tracked files and writes git-ignored `test-results/<run_id>/<kind>.xml` and `test-results/summary.json`. Needs `cc`, `cmake`/`ctest`, Python 3.14; the smoke also needs `emcc` and Playwright in the npm cache. Kinds not adopted and why: `test-inventory.json`.
 
-The smoke check uses real keyboard and touch input under a non-root URL path, checks numerical results, pause/reset/focus loss, observation limits, missing-art fallback and external requests, runs two whole Flood Line nights with real keys (both endings, heavy scenes with no banner), checks phone sizes upright and sideways (words 14 CSS px or more, targets 44 px or more, the plot over half the screen), runs the collision panel with real clicks, keys and taps (WASM shift and ω equal to the native `./test_pair` values; 390×844 and 844×390 words and targets; 1440 and 1024 px without horizontal scroll), and refreshes the screenshots. CI runs only `docker build .` (make test and make plots) on pull requests. Human first-use feedback, physical mobile devices and other browser engines are **unverified / 未検証**. This change does not deploy or submit the application.
+The smoke check uses real keyboard and touch input under a non-root URL path, checks numerical results, pause/reset/focus loss, observation limits, missing-art fallback and external requests, runs two whole Flood Line nights with real keys (both endings, heavy scenes with no banner), checks phone sizes upright and sideways (words 14 CSS px or more, targets 44 px or more, the plot over half the screen), runs the collision panel with real clicks, keys and taps (WASM shift and ω equal to the native `./test_pair` values; 390×844 and 844×390 words and targets; 1440 and 1024 px without horizontal scroll), and refreshes the screenshots. CI runs only `docker build .` (make test and make plots) on pull requests. Human first-use feedback, physical mobile devices and other browser engines are **unverified**. This change does not deploy or submit the application.
 
 ## Roadmap
 
