@@ -23,18 +23,18 @@ static double courant_squared(const Wave *w)
     return r * r;
 }
 
-void wave_release(Wave *w, WaveShape displacement, WaveShape velocity)
+void wave_release(Wave *w, WaveStart start)
 {
     int last = w->n - 1;
     for (int j = 1; j < last; j++) {
-        w->now[j] = displacement ? displacement(j * w->dx) : 0.0;
+        w->now[j] = start.displacement ? start.displacement(j * w->dx) : 0.0;
     }
     w->now[0] = w->now[last] = 0.0;
     w->before[0] = w->before[last] = 0.0;
     double r2 = courant_squared(w);
     for (int j = 1; j < last; j++) {
         double bend = w->now[j + 1] - 2.0 * w->now[j] + w->now[j - 1];
-        double moved = velocity ? w->dt * velocity(j * w->dx) : 0.0;
+        double moved = start.velocity ? w->dt * start.velocity(j * w->dx) : 0.0;
         w->before[j] = w->now[j] - moved + 0.5 * r2 * bend;
     }
     w->time = 0.0;
@@ -61,9 +61,9 @@ static double continued(WaveShape displacement, double length, double x)
     return place <= length ? displacement(place) : -displacement(2.0 * length - place);
 }
 
-double wave_dalembert(const Wave *w, WaveShape displacement, double x, double t)
+double wave_dalembert(const Wave *w, WaveShape displacement, double x)
 {
-    double length = (w->n - 1) * w->dx, way = w->speed * t;
+    double length = (w->n - 1) * w->dx, way = w->speed * w->time;
     return 0.5 *
            (continued(displacement, length, x - way) + continued(displacement, length, x + way));
 }

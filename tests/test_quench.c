@@ -32,8 +32,8 @@ static void test_growth_rate(void)
     const int waves[] = {0, 5, 8}; /* on a ring of 20 pi: k = 0, 0.5, 0.8 */
     for (int i = 0; i < 6; i++) {
         double friction = i % 2 == 0 ? 0.5 : 1.0;
-        int n = 628;
-        double dx = 20.0 * pi / n, k = 0.1 * waves[i / 2];
+        int n = 628, wave = waves[i / 2];
+        double dx = 20.0 * pi / n, k = 0.1 * wave;
         CHECK(quench_init(&q, n, dx, friction) == 0);
         double rate = -0.5 * friction + sqrt(0.25 * friction * friction + 1.0 - k * k);
         for (int j = 0; j < n; j++) {
@@ -102,7 +102,7 @@ static void test_quench(void)
     int walls = 0, even = 0, falling = 0;
     for (unsigned seed = 1; seed <= 8; seed++) {
         CHECK(quench_init(&q, 4000, 0.1, 1.0) == 0);
-        quench_noise(&q, 0.01, seed);
+        quench_noise(&q, seed);
         double last = quench_energy(&q);
         for (int t = 1; t <= 60; t++) {
             run(&q, t);

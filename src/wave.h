@@ -16,13 +16,17 @@ typedef double (*WaveShape)(double x);
  * nodes, a non-positive dx or speed, or a Courant number outside (0, 1]. */
 int wave_init(Wave *w, int n, double dx, double speed, double courant);
 
-/* Let go at t = 0 from a displacement with a velocity; NULL stands for zero. */
-void wave_release(Wave *w, WaveShape displacement, WaveShape velocity);
+/* The state at t = 0; NULL stands for zero. */
+typedef struct {
+    WaveShape displacement, velocity;
+} WaveStart;
+
+void wave_release(Wave *w, WaveStart start);
 
 void wave_step(Wave *w);
 
-/* d'Alembert's formula at (x, t) for a string of the length and speed of w released at rest from
- * the displacement, which is continued as an odd function of period 2 L. */
-double wave_dalembert(const Wave *w, WaveShape displacement, double x, double t);
+/* d'Alembert's formula at x and the time of w for a string of the length and speed of w released at
+ * rest from the displacement, which is continued as an odd function of period 2 L. */
+double wave_dalembert(const Wave *w, WaveShape displacement, double x);
 
 #endif

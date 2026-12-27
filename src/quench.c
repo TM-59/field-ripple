@@ -18,17 +18,17 @@ int quench_init(Quench *q, int n, double dx, double friction)
     return 0;
 }
 
-void quench_noise(Quench *q, double size, unsigned seed)
+void quench_noise(Quench *q, unsigned seed)
 {
     uint32_t state = seed;
     for (int j = 0; j < q->n; j++) {
         /* splitmix32: neighbouring seeds give unrelated sequences. */
         state += 0x9E3779B9U;
         uint32_t z = state;
-        z = (z ^ (z >> 16)) * 0x85EBCA6BU;
-        z = (z ^ (z >> 13)) * 0xC2B2AE35U;
-        z ^= z >> 16;
-        q->phi[j] = size * (2.0 * (z / 4294967296.0) - 1.0);
+        z = (z ^ (z >> 16U)) * 0x85EBCA6BU;
+        z = (z ^ (z >> 13U)) * 0xC2B2AE35U;
+        z ^= z >> 16U;
+        q->phi[j] = 0.01 * (2.0 * (z / 4294967296.0) - 1.0);
     }
 }
 

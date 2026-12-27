@@ -23,10 +23,10 @@ static double off_centre(double x) { return exp(-0.5 * pow((x - 14.0) / WIDTH, 2
 static double triangle(double x) { return x < 10.0 ? x / 10.0 : (LENGTH - x) / 30.0; }
 
 /* A string of length 40 with c = 1, released and run to the time t. */
-static void run(Wave *w, double dx, double courant, WaveShape shape, WaveShape velocity)
+static void run(Wave *w, double dx, double courant, WaveStart start)
 {
     CHECK(wave_init(w, (int)(LENGTH / dx + 0.5) + 1, dx, 1.0, courant) == 0);
-    wave_release(w, shape, velocity);
+    wave_release(w, start);
 }
 
 static void advance(Wave *w, double t)
@@ -56,7 +56,7 @@ static double two_halves(double x) { return 0.5 * (middle(x - 10.0) + middle(x +
 static void test_pluck_splits(void)
 {
     static Wave w;
-    run(&w, 0.02, 0.5, middle, NULL);
+    run(&w, 0.02, 0.5, (WaveStart){middle, NULL});
     advance(&w, 10.0);
     double error = gap(&w, two_halves), crest = 0.0;
     for (int j = 0; j < w.n; j++) {
@@ -78,7 +78,7 @@ static double kicked(double x)
 static void test_kick(void)
 {
     static Wave w;
-    run(&w, 0.02, 0.5, NULL, middle);
+    run(&w, 0.02, 0.5, (WaveStart){NULL, middle});
     advance(&w, 10.0);
     double error = gap(&w, kicked);
     (void)printf("kick at t = 10: largest difference %.3g\n", error);
@@ -98,12 +98,12 @@ static double mirrored(double x) { return -off_centre(LENGTH - x); }
 static void test_reflection(void)
 {
     static Wave w;
-    run(&w, 0.01, 0.8, off_centre, NULL);
+    run(&w, 0.01, 0.8, (WaveStart){off_centre, NULL});
     advance(&w, 30.0);
     double echo = gap(&w, after_one_echo);
     double formula = 0.0;
     for (int j = 0; j < w.n; j++) {
-        double x = j * w.dx, d = fabs(wave_dalembert(&w, off_centre, x, 30.0) - after_one_echo(x));
+        double x = j * w.dx, d = fabs(wave_dalembert(&w, off_centre, x) - after_one_echo(x));
         formula = d <= formula ? formula : d;
         CHECK(!isnan(d));
     }
@@ -122,13 +122,13 @@ static void test_reflection(void)
 static void test_unit_courant_is_exact(void)
 {
     static Wave w;
-    run(&w, 0.1, 1.0, triangle, NULL);
+    run(&w, 0.1, 1.0, (WaveStart){triangle, NULL});
     double worst = 0.0;
     int compared = 0;
     for (int k = 1; k <= 8; k++) {
         advance(&w, 10.0 * k);
         for (int j = 0; j < w.n; j++) {
-            double d = fabs(w.now[j] - wave_dalembert(&w, triangle, j * w.dx, w.time));
+            double d = fabs(w.now[j] - wave_dalembert(&w, triangle, j * w.dx));
             worst = d <= worst ? worst : d;
             compared += isfinite(d) != 0;
         }
@@ -144,7 +144,7 @@ static void test_second_order(void)
     static Wave w;
     double errors[2];
     for (int k = 0; k < 2; k++) {
-        run(&w, k == 0 ? 0.04 : 0.02, 0.5, middle, NULL);
+        run(&w, k == 0 ? 0.04 : 0.02, 0.5, (WaveStart){middle, NULL});
         advance(&w, 10.0);
         errors[k] = gap(&w, two_halves);
     }

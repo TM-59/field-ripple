@@ -835,7 +835,7 @@ static int string_start(Wave *w)
     if (wave_init(w, 401, 0.1, 1.0, 1.0) != 0) {
         return -1;
     }
-    wave_release(w, string_pluck, NULL);
+    wave_release(w, (WaveStart){string_pluck, NULL});
     return 0;
 }
 
@@ -861,7 +861,7 @@ static void string_frame(const Wave *w, const char *eol)
     }
     double worst = 0.0;
     for (int j = 0; j < w->n; j++) {
-        double exact = wave_dalembert(w, string_pluck, j * w->dx, w->time);
+        double exact = wave_dalembert(w, string_pluck, j * w->dx);
         worst = fmax(worst, fabs(w->now[j] - exact));
     }
     printf("t %5.1f of the period 80   plucked at %.0f of 40   largest gap to d'Alembert %.1e%s",
@@ -942,7 +942,7 @@ static int quench_start(Quench *q, unsigned seed)
     if (quench_init(q, 800, 0.1, 1.0) != 0) {
         return -1;
     }
-    quench_noise(q, 0.01, seed);
+    quench_noise(q, seed);
     return 0;
 }
 

@@ -14,8 +14,8 @@ typedef struct {
  * (0, 0.5] or a negative friction. */
 int quench_init(Quench *q, int n, double dx, double friction);
 
-/* Independent values in [-size, size) at every node, the same for the same seed. */
-void quench_noise(Quench *q, double size, unsigned seed);
+/* Independent values in [-0.01, 0.01) at every node, the same for the same seed. */
+void quench_noise(Quench *q, unsigned seed);
 
 void quench_step(Quench *q);
 
