@@ -133,7 +133,7 @@ interface Window {
   coachViews?: { free: CoachView; night: CoachView; collide: CoachView };
   /** The music player (web/bgm.mjs) for scripts/bgm-smoke.mjs. */
   musicView?: BgmView;
-  /** Common test hook of the playability gate (project-context rules/playability.json). */
+  /** Common test hook of the playability gate. */
   __tmGate?: object;
 }
 
