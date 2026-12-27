@@ -13,8 +13,10 @@
 #include "packet.h"
 #include "pair.h"
 #include "phi4.h"
+#include "quench.h"
 #include "render.h"
 #include "svg.h"
+#include "wave.h"
 
 #define PI 3.14159265358979323846
 #define GRID 2000
@@ -817,6 +819,228 @@ static int glass_view(const char *option)
     }
 }
 
+#define STRING_COLS 80
+#define STRING_ROWS 6 /* rows above and below the rest position, each 1/6 high */
+#define STRING_END 80.0
+
+/* Where the string of the view is plucked; the triangle takes its corner from here. */
+static double string_pluck_at = 20.0;
+
+/* A finger's width of string lifted into a triangle of height 1, the rest at rest. */
+static double string_pluck(double x) { return fmax(0.0, 1.0 - fabs(x - string_pluck_at) / 5.0); }
+
+/* A string 40 long with c = 1 and Courant number 1, plucked. */
+static int string_start(Wave *w)
+{
+    if (wave_init(w, 401, 0.1, 1.0, 1.0) != 0) {
+        return -1;
+    }
+    wave_release(w, (WaveStart){string_pluck, NULL});
+    return 0;
+}
+
+/* One frame of the string view: the displacement, the time and the largest difference from
+ * d'Alembert's formula. */
+static void string_frame(const Wave *w, const char *eol)
+{
+    char row[2 * STRING_ROWS + 1][STRING_COLS + 1];
+    for (int r = 0; r <= 2 * STRING_ROWS; r++) {
+        memset(row[r], ' ', STRING_COLS);
+        row[r][STRING_COLS] = '\0';
+    }
+    for (int c = 0; c < STRING_COLS; c++) {
+        double u = w->now[(c * 5) + 2];
+        int r = STRING_ROWS - (int)lround(STRING_ROWS * u);
+        if (r >= 0 && r <= 2 * STRING_ROWS) {
+            row[r][c] = 'o';
+        }
+    }
+    for (int r = 0; r <= 2 * STRING_ROWS; r++) {
+        printf(" %c%s%c%s", r == STRING_ROWS ? '|' : ' ', row[r], r == STRING_ROWS ? '|' : ' ',
+               eol);
+    }
+    double worst = 0.0;
+    for (int j = 0; j < w->n; j++) {
+        double exact = wave_dalembert(w, string_pluck, j * w->dx);
+        worst = fmax(worst, fabs(w->now[j] - exact));
+    }
+    printf("t %5.1f of the period 80   plucked at %.0f of 40   largest gap to d'Alembert %.1e%s",
+           w->time, string_pluck_at, worst, eol);
+}
+
+/* The plucked string (handbook S39): two halves part, come back upside down and meet again. Without
+ * a terminal it prints t = 0, 10, 30 and 40. */
+static int string_view(void)
+{
+    static Wave w;
+    if (string_start(&w) != 0) {
+        return 1;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        for (int step = 0; step <= 400; step++) {
+            if (step == 0 || step == 100 || step == 300 || step == 400) {
+                string_frame(&w, "\n");
+            }
+            wave_step(&w);
+        }
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    int paused = 0;
+    struct timespec tick = {0, 50 * 1000000L};
+    for (;;) {
+        char c;
+        int again = 0;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 'p') {
+                paused = !paused;
+            }
+            if (c == ' ') {
+                again = 1;
+            }
+            if ((c == 'a' && string_pluck_at > 5.0) || (c == 'd' && string_pluck_at < 35.0)) {
+                string_pluck_at += c == 'a' ? -1.0 : 1.0;
+                again = 1;
+            }
+        }
+        if (again && string_start(&w) != 0) {
+            return 1;
+        }
+        /* The motion repeats after one period, so the view starts over there. */
+        if (w.time > STRING_END - 0.05 && string_start(&w) != 0) {
+            return 1;
+        }
+        for (int step = 0; step < 3 && !paused; step++) {
+            wave_step(&w);
+        }
+        (void)fputs("\033[H", stdout);
+        string_frame(&w, "\033[K\n");
+        puts("a/d move the finger  space pluck again  p pause  q quit\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
+#define QUENCH_COLS 80
+#define QUENCH_ROWS 18 /* one row of history per unit of time */
+
+static int quench_start(Quench *q, unsigned seed)
+{
+    if (quench_init(q, 800, 0.1, 1.0) != 0) {
+        return -1;
+    }
+    quench_noise(q, seed);
+    return 0;
+}
+
+/* One row of the history: '#' near +1, '.' near -1, ' ' undecided. */
+static void quench_row(const Quench *q, char row[QUENCH_COLS + 1])
+{
+    for (int c = 0; c < QUENCH_COLS; c++) {
+        double phi = q->phi[(c * 10) + 5];
+        row[c] = '.';
+        if (phi > -0.5) {
+            row[c] = phi < 0.5 ? ' ' : '#';
+        }
+    }
+    row[QUENCH_COLS] = '\0';
+}
+
+static void quench_status(const Quench *q, const char *eol)
+{
+    int walls = quench_walls(q);
+    printf("t %5.1f   walls %2d   energy %7.4f   %d walls at rest hold %7.4f%s", q->time, walls,
+           quench_energy(q), walls, walls * 2.0 * sqrt(2.0) / 3.0, eol);
+}
+
+/* Spontaneous symmetry breaking (handbook S40): a field at the top of the double well chooses
+ * between -1 and +1, and the domains through time run down the screen. Without a terminal it
+ * prints one quench up to t = 40. */
+static int quench_view(void)
+{
+    static Quench q;
+    static char rows[QUENCH_ROWS][QUENCH_COLS + 1];
+    unsigned seed = 1;
+    int used = 0;
+    if (quench_start(&q, seed) != 0) {
+        return 1;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        for (int step = 0; step <= 800; step++) {
+            if (step % 40 == 0) {
+                quench_row(&q, rows[0]);
+                printf("%4.0f %s\n", q.time, rows[0]);
+            }
+            if (step < 800) {
+                quench_step(&q);
+            }
+        }
+        quench_status(&q, "\n");
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    int paused = 0;
+    struct timespec tick = {0, 80 * 1000000L};
+    for (;;) {
+        char c;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 'p') {
+                paused = !paused;
+            }
+            if (c == ' ') {
+                used = 0;
+                if (quench_start(&q, ++seed) != 0) {
+                    return 1;
+                }
+            }
+        }
+        if (!paused) {
+            if (used == QUENCH_ROWS) {
+                memmove(rows[0], rows[1], sizeof rows - sizeof rows[0]);
+                used--;
+            }
+            quench_row(&q, rows[used++]);
+            for (int step = 0; step < 20; step++) {
+                quench_step(&q);
+            }
+        }
+        (void)fputs("\033[H", stdout);
+        for (int r = 0; r < QUENCH_ROWS; r++) {
+            printf("%s\033[K\n", r < used ? rows[r] : "");
+        }
+        quench_status(&q, "\033[K\n");
+        printf("space quench again (seed %u)  p pause  q quit\033[K\n", seed);
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--headless") == 0) {
@@ -830,6 +1054,12 @@ int main(int argc, char **argv)
     }
     if (argc > 1 && strcmp(argv[1], "--kdv") == 0) {
         return kdv_view();
+    }
+    if (argc > 1 && strcmp(argv[1], "--quench") == 0) {
+        return quench_view();
+    }
+    if (argc > 1 && strcmp(argv[1], "--string") == 0) {
+        return string_view();
     }
     if (argc > 1 && strcmp(argv[1], "--maxwell") == 0) {
         return glass_view(argc > 2 ? argv[2] : NULL);
