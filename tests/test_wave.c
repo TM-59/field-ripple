@@ -86,10 +86,12 @@ static void test_kick(void)
 }
 
 /* The off-centre pluck at t = 30: the left half has met x = 0 and is at 16, upside down; the right
- * half has met x = 40 and is at 36, upside down. */
+ * half has met x = 40 and is at 36, upside down. The last two terms are the tails of the halves on
+ * their way out, centred at 44 and -16; without them the string would not be at rest at x = 40. */
 static double after_one_echo(double x)
 {
-    return -0.5 * (off_centre(x - 2.0) + off_centre(x - 22.0));
+    return -0.5 * (off_centre(x - 2.0) + off_centre(x - 22.0)) +
+           0.5 * (off_centre(x - 30.0) + off_centre(x + 30.0));
 }
 static double mirrored(double x) { return -off_centre(LENGTH - x); }
 

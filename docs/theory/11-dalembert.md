@@ -38,7 +38,7 @@ clamped string) in `src/wave.c`. `./field-ripple --string` plucks a string.
 `test_pluck_splits`: a Gaussian of width 1.5 released at the middle, $\Delta x=0.02$, $r=0.5$: at $t=10$ within
 $10^{-4}$ of two Gaussians of half the height at $x_0\pm10$, written out in the test, whose crests are at
 $0.5$ within $10^{-4}$. `test_kick`: the velocity $\psi=e^{-(x-x_0)^2/2w^2}$ gives the difference of two error functions within
-$10^{-4}$. `test_reflection`, on $\Delta x=0.01$ and $r=0.8$ because the lag $c\,t\,\Delta x^2(1-r^2)\,|\phi'''|/24$ of the scheme grows with the time and would reach $4\times10^{-4}$ on the coarser grid: at $t=30$ and after the full period $t=80$ the same pluck is within $10^{-4}$ of
+$10^{-4}$. `test_reflection`, on $\Delta x=0.01$ and $r=0.8$ because the lag $c\,t\,\Delta x^2(1-r^2)\,|\phi'''|/24$ of the scheme grows with the time: at $t=30$ and after the full period $t=80$ the same pluck is within $10^{-4}$ of
 the odd continuation; at $t=40$ the string shows the pluck mirrored about the middle and upside down.
 `test_unit_courant_is_exact`: a triangular pluck with $r=1$ is exact within $10^{-12}$ over a period.
 `test_second_order`: halving $\Delta x$ divides the error by 4 within 5 %. `test_invalid_strings` checks the refusals.
