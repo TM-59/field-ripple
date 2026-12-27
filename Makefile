@@ -8,7 +8,7 @@ SRC     := src/field.c src/svg.c src/render.c src/gif.c src/pair.c src/packet.c 
 EMCC    ?= emcc
 PORT    ?= 4190
 
-.PHONY: all test bench story story-check web smoke play plots clean theory-figs theory-check
+.PHONY: all test bench story story-check web smoke help-check play plots clean theory-figs theory-check
 all: field-ripple
 
 field-ripple: $(SRC) src/main.c src/pair.h src/packet.h src/phi4.h src/kdv.h src/maxwell.h src/wave.h src/quench.h
@@ -92,7 +92,7 @@ bench: bench_field
 	./bench_field
 
 web: dist/field.mjs
-	cp web/index.html web/style.css web/app.mjs web/collide.mjs web/bgm.mjs web/i18n.mjs web/celebrate.mjs web/coach.mjs web/howto.mjs web/story-ja.mjs dist/
+	cp web/index.html web/style.css web/app.mjs web/collide.mjs web/bgm.mjs web/i18n.mjs web/celebrate.mjs web/coach.mjs web/howto.mjs web/help.js web/help_text.mjs web/story-ja.mjs dist/
 	mkdir -p dist/bgm
 	cp web/bgm/* dist/bgm/
 	mkdir -p dist/assets
@@ -106,7 +106,11 @@ dist/field.mjs: src/field.c src/observer.c src/line.c src/line_web.c src/pair.c 
 	  -sEXPORTED_FUNCTIONS=_fr_reset,_fr_step,_fr_time,_fr_position,_fr_velocity,_fr_energy,_fr_width,_fr_stopped,_fr_samples,_fr_count,_lw_reset,_lw_command,_lw_tick,_lw_answer,_lw_value,_lw_samples,_lw_count,_pw_reset,_pw_step,_pw_value,_pw_samples,_pw_history,_pw_count,_pw_columns,_pw_rows \
 	  -sEXPORTED_RUNTIME_METHODS=HEAPF64
 
-smoke: web
+# Compares the how-to-play page's numbers and button names with the sources.
+help-check:
+	node scripts/help-check.mjs
+
+smoke: web help-check
 	node scripts/smoke.mjs
 
 play: web
