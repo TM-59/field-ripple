@@ -195,7 +195,7 @@ export const OBS = {
     'foot-note': 'NO SAVES · NO EXTERNAL REQUESTS',
     'coach-skip': 'Skip',
     howto: 'How to play',
-    'howto-title': 'How to play',
+    'howto-title': 'Step-by-step cards',
     'howto-lead':
       'Every walk-through, to read again. Practise again runs its cards once more the next time you open that screen. Nothing is saved.',
     'howto-close': 'Close',
@@ -437,7 +437,7 @@ export const OBS = {
     'foot-note': '保存なし · 外への通信なし',
     'coach-skip': '飛ばす',
     howto: '遊び方',
-    'howto-title': '遊び方',
+    'howto-title': '手順の札',
     'howto-lead':
       '導入の札をいつでも読み返せる。「もう一度練習」で、次にその画面を開いた時に札がもう一度出る。何も保存しない。',
     'howto-close': '閉じる',
