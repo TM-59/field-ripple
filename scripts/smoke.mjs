@@ -575,9 +575,9 @@ try {
       timeout: 10000,
     });
     // How to play stops the running experiment and gives it back when the page closes.
-    const heldAt = await p.textContent('#c-clock');
     await p.locator('#help-lab').click();
     assert(await p.locator('#tmhelp').isVisible());
+    const heldAt = await p.textContent('#c-clock');
     assert.equal(await p.locator('#tmhelp svg').count(), 5);
     await p.waitForTimeout(600);
     assert.equal(await p.textContent('#c-clock'), heldAt, 'time stands still behind the page');
