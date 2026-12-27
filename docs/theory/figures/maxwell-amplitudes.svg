@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 442" width="720" height="442" font-family="sans-serif" font-size="12">
+<rect width="720" height="442" fill="#ffffff"/>
+<text x="70" y="26" font-size="16" font-weight="bold" fill="#222">Reflected and transmitted peaks of a unit pulse</text>
+<line x1="70.0" y1="44" x2="70.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="344.0" x2="700" y2="344.0" stroke="#e3e3e3"/>
+<text x="70.0" y="362" text-anchor="middle" fill="#444">1</text>
+<text x="62" y="348.0" text-anchor="end" fill="#444">-0.5</text>
+<line x1="196.0" y1="44" x2="196.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="284.0" x2="700" y2="284.0" stroke="#e3e3e3"/>
+<text x="196.0" y="362" text-anchor="middle" fill="#444">1.3</text>
+<text x="62" y="288.0" text-anchor="end" fill="#444">-0.186</text>
+<line x1="322.0" y1="44" x2="322.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="224.0" x2="700" y2="224.0" stroke="#e3e3e3"/>
+<text x="322.0" y="362" text-anchor="middle" fill="#444">1.6</text>
+<text x="62" y="228.0" text-anchor="end" fill="#444">0.129</text>
+<line x1="448.0" y1="44" x2="448.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="164.0" x2="700" y2="164.0" stroke="#e3e3e3"/>
+<text x="448.0" y="362" text-anchor="middle" fill="#444">1.9</text>
+<text x="62" y="168.0" text-anchor="end" fill="#444">0.443</text>
+<line x1="574.0" y1="44" x2="574.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="104.0" x2="700" y2="104.0" stroke="#e3e3e3"/>
+<text x="574.0" y="362" text-anchor="middle" fill="#444">2.2</text>
+<text x="62" y="108.0" text-anchor="end" fill="#444">0.757</text>
+<line x1="700.0" y1="44" x2="700.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="44.0" x2="700" y2="44.0" stroke="#e3e3e3"/>
+<text x="700.0" y="362" text-anchor="middle" fill="#444">2.5</text>
+<text x="62" y="48.0" text-anchor="end" fill="#444">1.07</text>
+<rect x="70" y="44" width="630" height="300" fill="none" stroke="#888"/>
+<text x="385" y="388" text-anchor="middle" fill="#222">index n</text>
+<text transform="translate(16 194) rotate(-90)" text-anchor="middle" fill="#222">amplitude</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2" points="70.0,57.7 91.0,62.3 112.0,66.8 133.0,71.0 154.0,75.1 175.0,78.9 196.0,82.6 217.0,86.1 238.0,89.5 259.0,92.8 280.0,95.9 301.0,98.9 322.0,101.7 343.0,104.5 364.0,107.2 385.0,109.8 406.0,112.2 427.0,114.6 448.0,116.9 469.0,119.1 490.0,121.3 511.0,123.4 532.0,125.4 553.0,127.4 574.0,129.2 595.0,131.1 616.0,132.9 637.0,134.6 658.0,136.3 679.0,137.9 700.0,139.5 "/>
+<rect x="70" y="400" width="12" height="12" fill="#1f77b4"/><text x="88" y="411" fill="#222">transmitted peak</text>
+<polyline fill="none" stroke="#d62728" stroke-width="2" points="70.0,248.5 91.0,253.2 112.0,257.6 133.0,261.9 154.0,265.9 175.0,269.7 196.0,273.4 217.0,277.0 238.0,280.4 259.0,283.6 280.0,286.7 301.0,289.7 322.0,292.6 343.0,295.4 364.0,298.0 385.0,300.6 406.0,303.1 427.0,305.5 448.0,307.8 469.0,310.0 490.0,312.2 511.0,314.3 532.0,316.3 553.0,318.2 574.0,320.1 595.0,322.0 616.0,323.7 637.0,325.5 658.0,327.2 679.0,328.8 700.0,330.4 "/>
+<rect x="385" y="400" width="12" height="12" fill="#d62728"/><text x="403" y="411" fill="#222">reflected peak</text>
+<polyline fill="none" stroke="#2ca02c" stroke-width="2" points="70.0,57.7 91.0,57.7 112.0,57.7 133.0,57.7 154.0,57.7 175.0,57.7 196.0,57.7 217.0,57.7 238.0,57.7 259.0,57.7 280.0,57.7 301.0,57.7 322.0,57.7 343.0,57.7 364.0,57.7 385.0,57.7 406.0,57.7 427.0,57.7 448.0,57.7 469.0,57.7 490.0,57.7 511.0,57.7 532.0,57.7 553.0,57.7 574.0,57.6 595.0,57.7 616.0,57.6 637.0,57.7 658.0,57.6 679.0,57.7 700.0,57.7 "/>
+<rect x="70" y="418" width="12" height="12" fill="#2ca02c"/><text x="88" y="429" fill="#222">r^2 + n t^2</text>
+</svg>

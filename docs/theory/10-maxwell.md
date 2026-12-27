@@ -39,13 +39,28 @@ flowchart LR
     H1["H at j+3/2, time k+1/2"] --> E2
 ```
 
+![E against x: the unit pulse at t = 0 (grey) and, at t = 100, the inverted reflected pulse and the shorter transmitted one (blue)](figures/maxwell-pulse.svg)
+
+The reflected pulse has turned over and keeps its width; the transmitted one is $n$ times narrower.
+
+![Reflected and transmitted peaks and the energy sum against the index](figures/maxwell-amplitudes.svg)
+
+![Difference between the measured peaks and Fresnel's formulas on two grids](figures/maxwell-error.svg)
+
+On cells of half the size the error of the reflected peak falls to a quarter (light and dark red).
+The transmitted peak jumps by up to $10^{-3}$ because the crest of the narrower pulse falls between
+two nodes. Measured on $\Delta x=0.1$: `maxwell-r-1.5`, `maxwell-t-1.5`, `maxwell-speed-1.5` and
+`maxwell-energy-1.5`, and the same for 2.0, in [figures/values.md](figures/values.md).
+
 **Code.** `maxwell_init`, `maxwell_pulse`, `maxwell_step` in `src/maxwell.c`.
 The right-moving Gaussian initializes H at its earlier half time, not at E's time.
-Generated numerical profiles and terminal controls are the remaining work in [#116](https://github.com/TM-59/field-ripple/issues/116).
+`maxwell_peak` finds the signed extremum of E on an interval. `./field-ripple --maxwell` runs the
+same pulse in the terminal: `w` / `s` change the index from 1.0 to 3.0, `r` sends a new pulse, and
+the measured peaks stand next to Fresnel's.
 
 **Tests.** `test_speed_and_fresnel` in `tests/test_maxwell.c`, fixed before implementation:
 2001 nodes, $\Delta x=0.1$, interface 100, centre 50, Gaussian width 4.
 At time 30, vacuum speed differs from 1 by less than 1%; at time 100, transmitted speed differs
 from $1/n$ by less than 1%, signed reflected/transmitted peaks differ from Fresnel by less than
 0.005 absolute, and the peak-based $R+T$ differs from 1 by less than 0.01.
-All tests reject nonfinite measurements. `test_invalid_inputs` rejects invalid grids and pulses.
+All tests reject nonfinite measurements. `test_peak_window` checks `maxwell_peak` on values placed by hand. `test_invalid_inputs` rejects invalid grids and pulses.

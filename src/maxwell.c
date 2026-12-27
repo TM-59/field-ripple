@@ -56,3 +56,15 @@ void maxwell_step(Maxwell *m)
     }
     m->time += m->dt;
 }
+
+MaxwellPeak maxwell_peak(const Maxwell *m, double from, double to)
+{
+    MaxwellPeak best = {0.0, from};
+    for (int j = 0; j < m->n; j++) {
+        double x = j * m->dx;
+        if (x >= from && x <= to && fabs(m->e[j]) > fabs(best.value)) {
+            best = (MaxwellPeak){m->e[j], x};
+        }
+    }
+    return best;
+}

@@ -17,7 +17,7 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 - `make plots`: regenerates the existing CSV/SVG/GIF.
 - `make theory-figs`: regenerates the figures in `docs/theory/figures/` and the table of measured values from `tests/theory_figs.c`. `make theory-check` (Python standard library)
   fails on gaps in the coverage table of `docs/theory/README.md` (statement → page → figure → function → test), broken links, vanished function names and public functions not listed.
-  When adding a law or rule, add its page, figure and table row in the same PR. Keep the "38 statements" in the README equal to the number of rows in the table.
+  When adding a law or rule, add its page, figure and table row in the same PR. Keep the "40 statements" in the README equal to the number of rows in the table.
 - CI is only the light PR gate `docker build .` (`make test` and `make plots` inside the Dockerfile). Browser captures and the web build are local.
 - No saving and no randomness. It works under a URL sub-path and adds no external network access.
 - Format, lint and type-check with `make fmt` / `make check-style` (clang-format, clang-tidy, -Werror, Ruff, mypy strict, Biome, tsc --checkJs; versions in uv.lock and package-lock.json). No suppression comments or exclusions. On machines where the C library headers are not in the default place, use `TIDY_EXTRA="-isystem <dir>"`.
@@ -42,10 +42,12 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 
 - `src/kdv.c` is a separate periodic field for u_t + 6uu_x + u_xxx = 0, stepped with the Zabusky–Kruskal leapfrog scheme, with solitons to place and a crest finder. Only `./field-ripple --kdv`, `tests/test_kdv.c` and page 9 of the handbook (S37) use it; `src/field.c` is unchanged.
 
-## Maxwell waves (issue #103, solver child #115)
+## Maxwell waves (issue #103)
 
 - `src/maxwell.c` is an independent Yee field for transverse E/H in a lossless, nonmagnetic dielectric, with vacuum c = 1 and clamped E at the ends. `tests/test_maxwell.c` checks wave speeds and signed Fresnel amplitudes; handbook page 10 is S38.
-- Numerical plots and terminal interaction remain in child #116. Do not close parent #103 until both children are complete.
+- Only `./field-ripple --maxwell`, `tests/test_maxwell.c` and page 10 use it. The view freezes at t = 140, before an echo from an end is back at the glass.
+- `src/wave.c` (the plucked string, page 11, S39) is used only by `./field-ripple --string`, `tests/test_wave.c` and the handbook. At the Courant number 1 its scheme is exact; the view uses that, the tests also measure 0.5 and 0.8.
+- `src/quench.c` (the damped double well, page 12, S40) is used only by `./field-ripple --quench`, `tests/test_quench.c` and the handbook. `src/phi4.c` stays the undamped kink of S36.
 
 ## BGM (2026-11-27, issue #34)
 

@@ -22,4 +22,12 @@ int maxwell_pulse(Maxwell *m, double centre, double width);
 /* One Yee step: advance H by Faraday, then E by Ampere. */
 void maxwell_step(Maxwell *m);
 
+/* An extremum of the electric field: its signed value and where it is. */
+typedef struct {
+    double value, at;
+} MaxwellPeak;
+
+/* The largest |E| on the nodes from <= x <= to; value 0 at x = from when no node lies there. */
+MaxwellPeak maxwell_peak(const Maxwell *m, double from, double to);
+
 #endif

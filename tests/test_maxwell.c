@@ -66,6 +66,21 @@ static void test_speed_and_fresnel(void)
     }
 }
 
+/* maxwell_peak finds the signed extremum of a window and nothing outside it. */
+static void test_peak_window(void)
+{
+    static Maxwell m;
+    CHECK(maxwell_init(&m, 101, 0.5, 1.5, 40.0) == 0);
+    m.e[20] = 0.25;
+    m.e[40] = -0.75;
+    m.e[60] = 0.5;
+    MaxwellPeak all = maxwell_peak(&m, 0.0, 50.0), right = maxwell_peak(&m, 25.0, 50.0);
+    MaxwellPeak none = maxwell_peak(&m, 60.0, 70.0);
+    CHECK(all.value == -0.75 && all.at == 20.0);
+    CHECK(right.value == 0.5 && right.at == 30.0);
+    CHECK(none.value == 0.0 && none.at == 60.0);
+}
+
 static void test_invalid_inputs(void)
 {
     static Maxwell m;
@@ -91,6 +106,7 @@ static void test_invalid_inputs(void)
 int main(void)
 {
     test_speed_and_fresnel();
+    test_peak_window();
     test_invalid_inputs();
     (void)printf("Maxwell: %d failure(s)\n", failures);
     return failures ? EXIT_FAILURE : EXIT_SUCCESS;

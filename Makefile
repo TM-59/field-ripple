@@ -4,14 +4,14 @@ LDLIBS  += -lm
 # The terminal mode of src/main.c is POSIX; the feature macro is set here because a name starting
 # with an underscore and a capital letter is reserved inside the program.
 POSIX   := -D_POSIX_C_SOURCE=200809L
-SRC     := src/field.c src/svg.c src/render.c src/gif.c src/pair.c src/packet.c src/phi4.c src/kdv.c
+SRC     := src/field.c src/svg.c src/render.c src/gif.c src/pair.c src/packet.c src/phi4.c src/kdv.c src/maxwell.c src/wave.c src/quench.c
 EMCC    ?= emcc
 PORT    ?= 4190
 
 .PHONY: all test bench story story-check web smoke play plots clean theory-figs theory-check
 all: field-ripple
 
-field-ripple: $(SRC) src/main.c src/pair.h src/packet.h src/phi4.h src/kdv.h
+field-ripple: $(SRC) src/main.c src/pair.h src/packet.h src/phi4.h src/kdv.h src/maxwell.h src/wave.h src/quench.h
 	$(CC) $(CFLAGS) $(POSIX) -o $@ $(SRC) src/main.c $(LDLIBS)
 
 test_field: $(SRC) tests/test_field.c
@@ -51,10 +51,16 @@ test_phi4: src/phi4.c tests/test_phi4.c src/phi4.h src/field.h
 test_kdv: src/kdv.c tests/test_kdv.c src/kdv.h
 	$(CC) $(CFLAGS) -o $@ src/kdv.c tests/test_kdv.c $(LDLIBS)
 
-test_maxwell: src/maxwell.c tests/test_maxwell.c src/maxwell.h
+test_maxwell: src/maxwell.c tests/test_maxwell.c src/maxwell.h src/wave.h src/quench.h
 	$(CC) $(CFLAGS) -o $@ src/maxwell.c tests/test_maxwell.c $(LDLIBS)
 
-test: test_field test_gif test_observer test_line story_bench test_pair test_packet test_phi4 test_kdv test_maxwell
+test_wave: src/wave.c tests/test_wave.c src/wave.h src/quench.h
+	$(CC) $(CFLAGS) -o $@ src/wave.c tests/test_wave.c $(LDLIBS)
+
+test_quench: src/quench.c tests/test_quench.c src/quench.h
+	$(CC) $(CFLAGS) -o $@ src/quench.c tests/test_quench.c $(LDLIBS)
+
+test: test_field test_gif test_observer test_line story_bench test_pair test_packet test_phi4 test_kdv test_maxwell test_wave test_quench
 	./test_field
 	./test_gif
 	./test_observer
@@ -64,6 +70,8 @@ test: test_field test_gif test_observer test_line story_bench test_pair test_pac
 	./test_phi4
 	./test_kdv
 	./test_maxwell
+	./test_wave
+	./test_quench
 	./story_bench --check docs/narrative
 
 # Rewrites docs/narrative/{play-order,ablation,tension}.json.
@@ -113,8 +121,8 @@ plots: field-ripple
 	head -c6 docs/demo.gif | grep -q GIF89a
 
 # Regenerates the plotted figures and the measured-values table of docs/theory (one command).
-theory_figs: $(LINE) src/pair.c src/packet.c src/phi4.c src/kdv.c src/svg.c tests/theory_figs.c $(LINE_H) src/svg.h src/pair.h src/packet.h src/phi4.h src/kdv.h
-	$(CC) $(CFLAGS) -o $@ $(LINE) src/pair.c src/packet.c src/phi4.c src/kdv.c src/svg.c tests/theory_figs.c $(LDLIBS)
+theory_figs: $(LINE) src/pair.c src/packet.c src/phi4.c src/kdv.c src/maxwell.c src/wave.c src/quench.c src/svg.c tests/theory_figs.c $(LINE_H) src/svg.h src/pair.h src/packet.h src/phi4.h src/kdv.h src/maxwell.h src/wave.h src/quench.h
+	$(CC) $(CFLAGS) -o $@ $(LINE) src/pair.c src/packet.c src/phi4.c src/kdv.c src/maxwell.c src/wave.c src/quench.c src/svg.c tests/theory_figs.c $(LDLIBS)
 
 theory-figs: theory_figs
 	mkdir -p docs/theory/figures
@@ -125,7 +133,7 @@ theory-check:
 	python3 scripts/theory_check.py
 
 clean:
-	rm -f field-ripple test_field test_gif test_observer bench_field test_line story_bench theory_figs test_pair test_packet test_phi4 test_kdv test_maxwell
+	rm -f field-ripple test_field test_gif test_observer bench_field test_line story_bench theory_figs test_pair test_packet test_phi4 test_kdv test_maxwell test_wave test_quench
 	rm -rf dist
 
 # ---- M61: local-only test standard (~/project-context/rules/test-standard.json) ----
@@ -135,7 +143,7 @@ TM_TEST_PYTHON ?= python3.14
 TM_TEST_CMAKE ?= cmake
 TM_TEST_CTEST ?= ctest
 TM_TEST_NPM_CACHE ?= $(HOME)/.npm
-TM_UNIT_BINS := test_field test_gif test_observer test_line test_pair test_packet test_phi4 test_kdv test_maxwell story_bench
+TM_UNIT_BINS := test_field test_gif test_observer test_line test_pair test_packet test_phi4 test_kdv test_maxwell test_wave test_quench story_bench
 
 .PHONY: test-unit check test-trace test-perf test-e2e tm-ctest tm-deps test-tm-unit test-tm-trace test-tm-perf test-tm-e2e
 test-unit:
