@@ -38,3 +38,8 @@ The independent Yee model (`src/maxwell.c`): vacuum speed 1 and dielectric speed
 for indices 1, 1.5 and 2, signed reflected/transmitted electric peaks within 0.005 of
 (1-n)/(1+n) and 2/(1+n), and peak-based R+T within 0.01 of 1 before boundary echoes arrive.
 Covered by: `test_maxwell`.
+
+### REQ-string
+The plucked string (`src/wave.c`): within 1e-4 of d'Alembert's formula for a pluck, a kick and echoes from both clamped ends,
+exact within 1e-12 at the Courant number 1, and of second order below it.
+Covered by: `test_wave`.

@@ -17,7 +17,8 @@
         "REQ-kink-physics",
         "REQ-maxwell",
         "REQ-packets",
-        "REQ-phi4"
+        "REQ-phi4",
+        "REQ-string"
       ],
       "description": "Only the unit testcases named with a [REQ-...] marker."
     },

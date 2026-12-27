@@ -19,6 +19,7 @@ test_packet
 test_phi4
 test_kdv
 test_maxwell
+test_wave
 test-results/
 .tm-ctest/
 .tm-home/
