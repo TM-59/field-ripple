@@ -35,6 +35,13 @@ $$\pi^{k+1/2}=\frac{(1-\tfrac12\gamma\Delta t)\,\pi^{k-1/2}+\Delta t\,F^k}{1+\tf
 
 with $F$ the right-hand side on a periodic grid.
 
+![The field at t = 9, small and undecided (orange), and at t = 60, in domains of -1 and +1 (blue)](figures/quench-field.svg)
+
+![Energy in units of one wall (red) falls onto the number of walls (blue) by t = 20](figures/quench-energy.svg)
+
+Early on the field holds much more energy than its walls; friction removes it, and what cannot go is the walls.
+Measured: `quench-energy-per-wall` and `quench-one-wall` in [figures/values.md](figures/values.md).
+
 **Code.** `quench_init`, `quench_noise` and `quench_step` (the field), `quench_energy` and `quench_walls` (the
 measurements) in `src/quench.c`. `./field-ripple --quench` lets a field choose and draws its walls through time.
 

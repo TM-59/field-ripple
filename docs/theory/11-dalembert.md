@@ -31,6 +31,13 @@ started with $u_j^{-1}=\phi_j-\Delta t\,\psi_j+\tfrac{r^2}{2}(\phi_{j+1}-2\phi_j
 order like the scheme. At $r=1$ the update is $u_j^{k+1}=u_{j+1}^k+u_{j-1}^k-u_j^{k-1}$, and any
 $F(j-k)+G(j+k)$ solves it.
 
+![The pluck at t = 0 (grey), its two halves at t = 10 (blue), and both upside down after one echo each at t = 30 (red)](figures/string-pluck.svg)
+
+![Error against the Courant number: a quarter on cells of half the size, and none at 1](figures/string-error.svg)
+
+Smaller time steps make the scheme worse, not better: only at $r=1$ do the errors of the time and the space
+difference cancel. Measured: `string-error-half` and `string-error-one` in [figures/values.md](figures/values.md).
+
 **Code.** `wave_init`, `wave_release` and `wave_step` (the scheme) and `wave_dalembert` (the formula on the
 clamped string) in `src/wave.c`. `./field-ripple --string` plucks a string.
 
