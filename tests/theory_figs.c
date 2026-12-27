@@ -5,6 +5,7 @@
 #include "../src/field.h"
 #include "../src/kdv.h"
 #include "../src/line.h"
+#include "../src/maxwell.h"
 #include "../src/packet.h"
 #include "../src/pair.h"
 #include "../src/phi4.h"
@@ -1168,6 +1169,86 @@ static void fig_kdv(void)
           coarse.lowest, 1.5);
 }
 
+/* The pulse of tests/test_maxwell.c (centre 50, width 4, glass from x = 100 on) at t = 100, on
+ * cells of size dx. */
+static void maxwell_glass(Maxwell *m, double dx, double index)
+{
+    if (maxwell_init(m, (int)(200.0 / dx + 0.5) + 1, dx, index, 100.0) != 0 ||
+        maxwell_pulse(m, 50.0, 4.0) != 0) {
+        (void)fprintf(stderr, "maxwell setup failed\n");
+        exit(1);
+    }
+    for (int step = (int)(100.0 / m->dt + 0.5); step > 0; step--) {
+        maxwell_step(m);
+    }
+}
+
+/* 10: a pulse before and after it meets glass, the two amplitudes against the index, and how far
+ * they are from Fresnel's formulas on two grids. */
+static void fig_maxwell(void)
+{
+    static Maxwell m;
+    if (maxwell_init(&m, 2001, 0.1, 1.5, 100.0) != 0 || maxwell_pulse(&m, 50.0, 4.0) != 0) {
+        exit(1);
+    }
+    for (int j = 0; j < m.n; j++) {
+        xs[j] = (float)(j * m.dx);
+        ya[j] = (float)m.e[j];
+    }
+    maxwell_glass(&m, 0.1, 1.5);
+    for (int j = 0; j < m.n; j++) {
+        yb[j] = (float)m.e[j];
+    }
+    Series pulse[] = {{"t = 0", ya, "#7f7f7f"}, {"t = 100", yb, "#1f77b4"}};
+    plot("maxwell-pulse.svg", "A light pulse before and after it meets glass (n = 1.5, x >= 100)",
+         "x", "E", m.n, pulse, 2);
+
+    static float r[31], t[31], energy[31], fine_r[31], fine_t[31], coarse_r[31], coarse_t[31];
+    for (int i = 0; i <= 30; i++) {
+        double index = 1.0 + 0.05 * i;
+        double fresnel_r = (1.0 - index) / (1.0 + index), fresnel_t = 2.0 / (1.0 + index);
+        maxwell_glass(&m, 0.2, index);
+        coarse_r[i] = (float)(1e3 * (maxwell_peak(&m, 0.0, 90.0).value - fresnel_r));
+        coarse_t[i] = (float)(1e3 * (maxwell_peak(&m, 100.0, 200.0).value - fresnel_t));
+        maxwell_glass(&m, 0.1, index);
+        MaxwellPeak back = maxwell_peak(&m, 0.0, 90.0), on = maxwell_peak(&m, 100.0, 200.0);
+        xs[i] = (float)index;
+        r[i] = (float)back.value;
+        t[i] = (float)on.value;
+        energy[i] = (float)(back.value * back.value + index * on.value * on.value);
+        fine_r[i] = (float)(1e3 * (back.value - fresnel_r));
+        fine_t[i] = (float)(1e3 * (on.value - fresnel_t));
+        if (i == 10 || i == 20) {
+            char id[32], what[96];
+            (void)snprintf(id, sizeof id, "maxwell-r-%.1f", index);
+            (void)snprintf(what, sizeof what, "reflected peak at n = %.1f (theory (1-n)/(1+n))",
+                           index);
+            value(id, what, back.value, fresnel_r);
+            (void)snprintf(id, sizeof id, "maxwell-t-%.1f", index);
+            (void)snprintf(what, sizeof what, "transmitted peak at n = %.1f (theory 2/(1+n))",
+                           index);
+            value(id, what, on.value, fresnel_t);
+            (void)snprintf(id, sizeof id, "maxwell-speed-%.1f", index);
+            (void)snprintf(what, sizeof what, "speed of the transmitted peak at n = %.1f", index);
+            value(id, what, (on.at - 100.0) / (m.time - 50.0), 1.0 / index);
+            (void)snprintf(id, sizeof id, "maxwell-energy-%.1f", index);
+            (void)snprintf(what, sizeof what, "r^2 + n t^2 of the peaks at n = %.1f", index);
+            value(id, what, energy[i], 1.0);
+        }
+    }
+    Series amplitudes[] = {{"transmitted peak", t, "#1f77b4"},
+                           {"reflected peak", r, "#d62728"},
+                           {"r^2 + n t^2", energy, "#2ca02c"}};
+    plot("maxwell-amplitudes.svg", "Reflected and transmitted peaks of a unit pulse", "index n",
+         "amplitude", 31, amplitudes, 3);
+    Series errors[] = {{"transmitted, dx = 0.2", coarse_t, "#aec7e8"},
+                       {"reflected, dx = 0.2", coarse_r, "#ff9896"},
+                       {"transmitted, dx = 0.1", fine_t, "#1f77b4"},
+                       {"reflected, dx = 0.1", fine_r, "#d62728"}};
+    plot("maxwell-error.svg", "Measured peak minus Fresnel's formula", "index n",
+         "1000 x difference", 31, errors, 4);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1205,6 +1286,7 @@ int main(int argc, char **argv)
     fig_packet();
     fig_phi4();
     fig_kdv();
+    fig_maxwell();
     if (fclose(values) != 0) {
         return 1;
     }
