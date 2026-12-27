@@ -58,12 +58,12 @@ export function startHowTo(lessons) {
       list.append(section);
     }
   }
+  function open() {
+    paint();
+    dialog.showModal();
+  }
   for (const button of document.querySelectorAll('.howto-open'))
-    if (button instanceof HTMLButtonElement)
-      button.onclick = () => {
-        paint();
-        dialog.showModal();
-      };
+    if (button instanceof HTMLButtonElement) button.onclick = open;
   el('howto-close').onclick = () => dialog.close();
-  return { paint };
+  return { paint, open };
 }

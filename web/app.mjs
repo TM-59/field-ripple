@@ -3,6 +3,7 @@ import { BURST_SECONDS, drawBurst, drawFrame, drawGauge, gaugeBox } from './cele
 import { createCoach } from './coach.mjs';
 import { initCollide } from './collide.mjs';
 import createField from './field.mjs';
+import { icons, text } from './help_text.mjs';
 import { startHowTo } from './howto.mjs';
 import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.mjs';
 import { CALLS_JA, SCENES_JA, SPEAKERS_JA } from './story-ja.mjs';
@@ -101,7 +102,7 @@ $('free-coach-skip').addEventListener('click', () => freeCoach.skip());
 $('coach-skip').addEventListener('click', () => nightCoach.skip());
 $('collide-coach-skip').addEventListener('click', () => collideCoach.skip());
 // B5 (#77): the how-to-play page lists every walk-through; "Practise again" only forgets it was read.
-startHowTo([
+const howto = startHowTo([
   ['free', freeCoach, FREE_STEPS.map((s) => s.key)],
   ['night', nightCoach, NIGHT_STEPS.map((s) => s.key)],
   ['collide', collideCoach, COLLIDE_STEPS.map((s) => s.key)],
@@ -1289,6 +1290,51 @@ $('line-leave').addEventListener('click', () => {
   shownScene = -2;
   $('welcome').hidden = false;
 });
+// ------------------------------------------------------------------ how to play
+// help.js draws the page (a shared file, copied unchanged), help_text.mjs has its words. Whatever was
+// running waits while the page is open and goes on afterwards.
+/** @type {(() => void)[]} */
+let resume = [];
+const help = window.TmHelp.mount({
+  text,
+  icons,
+  lang: getLang,
+  setLang,
+  button: () => $(mode === 'free' ? 'help-lab' : 'help'),
+  pause: (on) => {
+    if (!on) {
+      for (const go of resume) go();
+      resume = [];
+      return;
+    }
+    if (mode === 'line' && !linePaused) {
+      linePause(true);
+      resume.push(() => linePause(false));
+    }
+    if (mode === 'free' && !paused) {
+      setPaused(true);
+      resume.push(() => setPaused(false));
+    }
+    if (window.collideView?.running && collide) {
+      collide.pause();
+      resume.push(() => $('collide-run').click());
+    }
+  },
+  place: () => [mode, ls?.leg, ls?.scene, $('welcome').hidden, getLang()],
+  clock: () => (mode === 'free' ? core()._fr_time() : (ls?.time ?? 0)),
+  play: () => {
+    lineStart();
+    const answer = $('scene-options').firstElementChild;
+    if (answer instanceof HTMLElement) answer.click();
+  },
+  extra: [
+    {
+      text: { ja: '手順の札をもう一度見る', en: 'See the step-by-step cards again' },
+      run: () => howto.open(),
+    },
+  ],
+});
+for (const id of ['help', 'help-lab']) $(id).addEventListener('click', help.open);
 // Common read-only test hook for the automated playability check (phone-sized, touch only).
 // Logical units are the canvas's CSS pixels. DOM words and buttons are measured by the gate directly.
 // The gate maps logical points through the largest visible canvas: the line in the story, the plot in free observation.
