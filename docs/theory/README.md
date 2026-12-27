@@ -17,6 +17,7 @@ Why the program is correct, from the repository alone: every law, theorem, numer
 7. [Klein–Gordon wave packets](07-packets.md) — the phase speed ω/k above light, the group speed k/ω below it, their product 1, the energy centroid and the carrier phase
 8. [The φ⁴ kink](08-phi4.md) — a second kink model: rest energy 2√2/3 √λ, the moving kink's energy γE_K, kink–antikink pairs that bounce or merge with their energy kept
 9. [KdV solitons](09-kdv.md) — the solitary wave of the Korteweg–de Vries equation: speed twice the height, two solitons that pass through each other and are only shifted, the Zabusky–Kruskal scheme
+10. [Maxwell waves](10-maxwell.md) — the Yee staggered grid, wave speed and signed Fresnel reflection/transmission at glass; numerical profiles and terminal controls follow in #116
 
 ## How the pieces depend on each other
 
@@ -72,6 +73,7 @@ flowchart TD
     S10 --> S36["S36 phi^4 kink"]
     S27 --> S36
     S27 --> S37["S37 KdV solitons"]
+    S10 --> S38["S38 Maxwell Yee grid and Fresnel reflection"]
 ```
 
 ## Coverage: statement → page → figure → code → test
@@ -115,6 +117,7 @@ flowchart TD
 | S35 | Phase speed $\omega/k$, group speed $k/\omega$, $v_pv_g = 1$ | [7](07-packets.md) | `figures/packet-speeds.svg`, `figures/packet-snapshot.svg` | `src/packet.c#packet_set`, `src/packet.c#packet_centre`, `src/packet.c#packet_phase` | `tests/test_packet.c#test_speeds_follow_the_dispersion`, `tests/test_packet.c#test_packet_keeps_its_energy`, `tests/theory_figs.c#packet-vg-k2` |
 | S36 | φ⁴ kink: rest energy $\tfrac{2\sqrt2}{3}\sqrt\lambda$, moving energy $\gamma E_K$ | [8](08-phi4.md) | `figures/phi4-energy.svg`, `figures/phi4-collision.svg` | `src/phi4.c#phi4_init`, `src/phi4.c#phi4_free`, `src/phi4.c#phi4_set_kink`, `src/phi4.c#phi4_set_pair`, `src/phi4.c#phi4_step`, `src/phi4.c#phi4_energy`, `src/phi4.c#phi4_kink_position` | `tests/test_phi4.c#test_rest_energy`, `tests/test_phi4.c#test_moving_kink`, `tests/test_phi4.c#test_collision_keeps_energy`, `tests/theory_figs.c#phi4-rest-1` |
 | S37 | KdV soliton: speed $4\kappa^2$ = twice the height; collisions only shift | [9](09-kdv.md) | `figures/kdv-speed.svg`, `figures/kdv-shift.svg`, `figures/kdv-profiles.svg` | `src/kdv.c#kdv_init`, `src/kdv.c#kdv_add_soliton`, `src/kdv.c#kdv_run`, `src/kdv.c#kdv_mass`, `src/kdv.c#kdv_momentum`, `src/kdv.c#kdv_crest` | `tests/test_kdv.c#test_speed_is_twice_the_height`, `tests/test_kdv.c#test_soliton_integrals`, `tests/test_kdv.c#test_collision_only_shifts_them`, `tests/test_kdv.c#test_mass_and_momentum_hold`, `tests/test_kdv.c#test_rejects_bad_input`, `tests/theory_figs.c#kdv-shift-tall` |
+| S38 | Maxwell: speed $1/n$, Fresnel $r=(1-n)/(1+n)$, $t=2/(1+n)$ | [10](10-maxwell.md) | mermaid | `src/maxwell.c#maxwell_init`, `src/maxwell.c#maxwell_pulse`, `src/maxwell.c#maxwell_step` | `tests/test_maxwell.c#test_speed_and_fresnel`, `tests/test_maxwell.c#test_invalid_inputs` |
 
 Tests named `tests/theory_figs.c#…` are measurements recorded in [figures/values.md](figures/values.md) by `make theory-figs`, not assertions of `make test`. S12–S14, S19, S21, S22, S25 and S26 are covered only that way; turning them into assertions is a follow-up.
 

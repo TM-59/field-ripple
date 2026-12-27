@@ -15,6 +15,7 @@
         "REQ-flood-line",
         "REQ-kdv",
         "REQ-kink-physics",
+        "REQ-maxwell",
         "REQ-packets",
         "REQ-phi4"
       ],
