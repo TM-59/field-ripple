@@ -18,6 +18,7 @@
         "REQ-maxwell",
         "REQ-packets",
         "REQ-phi4",
+        "REQ-quench",
         "REQ-string"
       ],
       "description": "Only the unit testcases named with a [REQ-...] marker."

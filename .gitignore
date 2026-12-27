@@ -20,6 +20,7 @@ test_phi4
 test_kdv
 test_maxwell
 test_wave
+test_quench
 test-results/
 .tm-ctest/
 .tm-home/

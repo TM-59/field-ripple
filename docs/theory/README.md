@@ -19,6 +19,7 @@ Why the program is correct, from the repository alone: every law, theorem, numer
 9. [KdV solitons](09-kdv.md) — the solitary wave of the Korteweg–de Vries equation: speed twice the height, two solitons that pass through each other and are only shifted, the Zabusky–Kruskal scheme
 10. [Maxwell waves](10-maxwell.md) — the Yee staggered grid, wave speed and signed Fresnel reflection/transmission at glass
 11. [The plucked string](11-dalembert.md) — d'Alembert's two travelling halves, echoes from clamped ends, and a scheme that is exact at the Courant number 1
+12. [Choosing a vacuum](12-quench.md) — spontaneous symmetry breaking after a quench, the growth of the smallest seed, domain walls and their energy
 
 ## How the pieces depend on each other
 
@@ -76,6 +77,7 @@ flowchart TD
     S27 --> S37["S37 KdV solitons"]
     S10 --> S38["S38 Maxwell Yee grid and Fresnel reflection"]
     S10 --> S39["S39 d'Alembert, plucked string"]
+    S36 --> S40["S40 symmetry breaking and domain walls"]
 ```
 
 ## Coverage: statement → page → figure → code → test
@@ -121,6 +123,7 @@ flowchart TD
 | S37 | KdV soliton: speed $4\kappa^2$ = twice the height; collisions only shift | [9](09-kdv.md) | `figures/kdv-speed.svg`, `figures/kdv-shift.svg`, `figures/kdv-profiles.svg` | `src/kdv.c#kdv_init`, `src/kdv.c#kdv_add_soliton`, `src/kdv.c#kdv_run`, `src/kdv.c#kdv_mass`, `src/kdv.c#kdv_momentum`, `src/kdv.c#kdv_crest` | `tests/test_kdv.c#test_speed_is_twice_the_height`, `tests/test_kdv.c#test_soliton_integrals`, `tests/test_kdv.c#test_collision_only_shifts_them`, `tests/test_kdv.c#test_mass_and_momentum_hold`, `tests/test_kdv.c#test_rejects_bad_input`, `tests/theory_figs.c#kdv-shift-tall` |
 | S38 | Maxwell: speed $1/n$, Fresnel $r=(1-n)/(1+n)$, $t=2/(1+n)$ | [10](10-maxwell.md) | mermaid, `figures/maxwell-pulse.svg`, `figures/maxwell-amplitudes.svg`, `figures/maxwell-error.svg` | `src/maxwell.c#maxwell_init`, `src/maxwell.c#maxwell_pulse`, `src/maxwell.c#maxwell_step`, `src/maxwell.c#maxwell_peak` | `tests/test_maxwell.c#test_speed_and_fresnel`, `tests/test_maxwell.c#test_peak_window`, `tests/test_maxwell.c#test_invalid_inputs` |
 | S39 | d'Alembert: $u=F(x-ct)+G(x+ct)$, echoes by the odd continuation | [11](11-dalembert.md) | `figures/string-pluck.svg`, `figures/string-error.svg` | `src/wave.c#wave_init`, `src/wave.c#wave_release`, `src/wave.c#wave_step`, `src/wave.c#wave_dalembert` | `tests/test_wave.c#test_pluck_splits`, `tests/test_wave.c#test_kick`, `tests/test_wave.c#test_reflection`, `tests/test_wave.c#test_unit_courant_is_exact`, `tests/test_wave.c#test_second_order`, `tests/test_wave.c#test_invalid_strings` |
+| S40 | Symmetry breaking: $\sigma^2+\gamma\sigma=1-k^2$ around $\phi=0$, walls of energy $2\sqrt2/3$ | [12](12-quench.md) | `figures/quench-field.svg`, `figures/quench-energy.svg` | `src/quench.c#quench_init`, `src/quench.c#quench_noise`, `src/quench.c#quench_step`, `src/quench.c#quench_energy`, `src/quench.c#quench_walls` | `tests/test_quench.c#test_growth_rate`, `tests/test_quench.c#test_vacuum_choice`, `tests/test_quench.c#test_wall_energy`, `tests/test_quench.c#test_quench`, `tests/test_quench.c#test_invalid_quenches` |
 
 Tests named `tests/theory_figs.c#…` are measurements recorded in [figures/values.md](figures/values.md) by `make theory-figs`, not assertions of `make test`. S12–S14, S19, S21, S22, S25 and S26 are covered only that way; turning them into assertions is a follow-up.
 
@@ -136,4 +139,4 @@ These are plumbing; they appear here so that the check can tell "not a law" from
 
 ## Reading the source against this table
 
-Functions reviewed for this handbook: every declaration in `src/field.h`, `src/observer.h`, `src/line.h`, `src/pair.h`, `src/packet.h`, `src/phi4.h`, `src/kdv.h`, `src/maxwell.h`, `src/wave.h`, `src/render.h`, `src/svg.h` and `src/gif.h`, plus the static helpers `at` in `src/field.c` `shape`, `side` in `src/packet.c` `kink_at`, `at` in `src/phi4.c` and `slope` in `src/kdv.c`, and the entry points of `src/pair_web.c` (S34). `src/main.c` (terminal program, plots and the space-time maps of `--collide`) and `src/line_web.c` (WebAssembly wrapper of `line.c`) call these functions and state no law of their own.
+Functions reviewed for this handbook: every declaration in `src/field.h`, `src/observer.h`, `src/line.h`, `src/pair.h`, `src/packet.h`, `src/phi4.h`, `src/kdv.h`, `src/maxwell.h`, `src/wave.h`, `src/quench.h`, `src/render.h`, `src/svg.h` and `src/gif.h`, plus the static helpers `at` in `src/field.c` `shape`, `side` in `src/packet.c` `kink_at`, `at` in `src/phi4.c` and `slope` in `src/kdv.c`, and the entry points of `src/pair_web.c` (S34). `src/main.c` (terminal program, plots and the space-time maps of `--collide`) and `src/line_web.c` (WebAssembly wrapper of `line.c`) call these functions and state no law of their own.

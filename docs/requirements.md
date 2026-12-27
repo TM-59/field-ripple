@@ -43,3 +43,8 @@ Covered by: `test_maxwell`.
 The plucked string (`src/wave.c`): within 1e-4 of d'Alembert's formula for a pluck, a kick and echoes from both clamped ends,
 exact within 1e-12 at the Courant number 1, and of second order below it.
 Covered by: `test_wave`.
+
+### REQ-quench
+Spontaneous symmetry breaking (`src/quench.c`): the growth rate around φ = 0 within 1 %, a wall energy within 1e-3 of 2√2/3 and its tanh profile within 1e-3,
+an even number of walls on a ring, and the energy after a quench within 3 % of that number times the wall energy.
+Covered by: `test_quench`.
