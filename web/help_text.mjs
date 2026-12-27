@@ -23,7 +23,7 @@ export const icons = [
 export const text = {
   ja: {
     goal: [
-      '増水した川の夜、線を走る「turn」を印まで運んで鐘を鳴らす。',
+      '増水した川の夜。鎖のねじれ「turn」を、線の上の印まで運んで鐘を鳴らす。',
       '5 つの区間を運び終えると、夜が明ける。',
     ],
     first: [
@@ -61,7 +61,7 @@ export const text = {
   },
   en: {
     goal: [
-      'The river is rising. Move each turn along the line to its mark and ring the bell.',
+      'The river is rising. Move each turn, a twist in the chain, to its mark and ring the bell.',
       'Carry the turn through all five legs and the night ends.',
     ],
     first: [
