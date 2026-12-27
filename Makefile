@@ -4,14 +4,14 @@ LDLIBS  += -lm
 # The terminal mode of src/main.c is POSIX; the feature macro is set here because a name starting
 # with an underscore and a capital letter is reserved inside the program.
 POSIX   := -D_POSIX_C_SOURCE=200809L
-SRC     := src/field.c src/svg.c src/render.c src/gif.c src/pair.c src/packet.c src/phi4.c src/kdv.c
+SRC     := src/field.c src/svg.c src/render.c src/gif.c src/pair.c src/packet.c src/phi4.c src/kdv.c src/maxwell.c
 EMCC    ?= emcc
 PORT    ?= 4190
 
 .PHONY: all test bench story story-check web smoke play plots clean theory-figs theory-check
 all: field-ripple
 
-field-ripple: $(SRC) src/main.c src/pair.h src/packet.h src/phi4.h src/kdv.h
+field-ripple: $(SRC) src/main.c src/pair.h src/packet.h src/phi4.h src/kdv.h src/maxwell.h
 	$(CC) $(CFLAGS) $(POSIX) -o $@ $(SRC) src/main.c $(LDLIBS)
 
 test_field: $(SRC) tests/test_field.c
@@ -113,8 +113,8 @@ plots: field-ripple
 	head -c6 docs/demo.gif | grep -q GIF89a
 
 # Regenerates the plotted figures and the measured-values table of docs/theory (one command).
-theory_figs: $(LINE) src/pair.c src/packet.c src/phi4.c src/kdv.c src/svg.c tests/theory_figs.c $(LINE_H) src/svg.h src/pair.h src/packet.h src/phi4.h src/kdv.h
-	$(CC) $(CFLAGS) -o $@ $(LINE) src/pair.c src/packet.c src/phi4.c src/kdv.c src/svg.c tests/theory_figs.c $(LDLIBS)
+theory_figs: $(LINE) src/pair.c src/packet.c src/phi4.c src/kdv.c src/maxwell.c src/svg.c tests/theory_figs.c $(LINE_H) src/svg.h src/pair.h src/packet.h src/phi4.h src/kdv.h src/maxwell.h
+	$(CC) $(CFLAGS) -o $@ $(LINE) src/pair.c src/packet.c src/phi4.c src/kdv.c src/maxwell.c src/svg.c tests/theory_figs.c $(LDLIBS)
 
 theory-figs: theory_figs
 	mkdir -p docs/theory/figures
