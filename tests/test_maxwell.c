@@ -1,6 +1,7 @@
 /* Expectations and tolerances are fixed before implementing/measuring the solver.
  * Schneider, Understanding the FDTD Method, chapters 3 and 7; handbook S38. */
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -15,10 +16,16 @@ static int failures;
         }                                                                                          \
     } while (0)
 
-static double peak(const Maxwell *m, int from, int to, int sign, double *position)
+typedef struct {
+    int from, to;
+    bool negative;
+} PeakWindow;
+
+static double peak(const Maxwell *m, PeakWindow window, double *position)
 {
-    int best = from;
-    for (int j = from; j <= to; j++) {
+    int best = window.from;
+    int sign = window.negative ? -1 : 1;
+    for (int j = window.from; j <= window.to; j++) {
         if (!isfinite(m->e[j]) || !isfinite(m->h[j])) {
             return NAN;
         }
@@ -41,14 +48,14 @@ static void test_speed_and_fresnel(void)
         for (int step = 0; step < 600; step++) {
             maxwell_step(&m);
         }
-        (void)peak(&m, 1, 999, 1, &position);
+        (void)peak(&m, (PeakWindow){1, 999, false}, &position);
         double vacuum_speed = (position - 50.0) / m.time;
         CHECK(fabs(vacuum_speed - 1.0) < 0.01);
         for (int step = 600; step < 2000; step++) {
             maxwell_step(&m);
         }
-        double reflected = peak(&m, 1, 900, -1, &position);
-        double transmitted = peak(&m, 1050, 1900, 1, &position);
+        double reflected = peak(&m, (PeakWindow){1, 900, true}, &position);
+        double transmitted = peak(&m, (PeakWindow){1050, 1900, false}, &position);
         double glass_speed = (position - 100.0) / (m.time - 50.0);
         CHECK(fabs(glass_speed * index - 1.0) < 0.01);
         CHECK(fabs(reflected - (1.0 - index) / (1.0 + index)) < 0.005);
