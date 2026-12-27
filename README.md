@@ -6,7 +6,7 @@ Push a sine-Gordon kink with a field and watch it behave like a relativistic par
 
 The independent [Maxwell model](docs/theory/10-maxwell.md) advances a pulse on a Yee grid and checks
 wave speed and signed Fresnel reflection/transmission at a dielectric: `make test_maxwell && ./test_maxwell`.
-Its numerical plots and interactive terminal mode are tracked in [#116](https://github.com/TM-59/field-ripple/issues/116).
+Run it with `./field-ripple --maxwell`: part of the pulse bounces off the glass upside down.
 
 The browser observatory uses the same C solver, with live field and energy-density plots, a stationary reference curve, keyboard/touch forces and an original illustrated laboratory.
 
@@ -68,6 +68,7 @@ make && ./field-ripple          # interactive
 ./field-ripple --packet        # a small Klein-Gordon packet: w / s change k, read the group and phase speeds
 ./field-ripple --phi4          # a phi^4 kink and antikink collide: w / s change the speed, they bounce or merge
 ./field-ripple --kdv           # a tall KdV soliton overtakes a small one: w / s change its height, both come out unchanged
+./field-ripple --maxwell       # a light pulse meets glass: w / s change the index, r sends another; peaks next to Fresnel's
 make test && make bench         # native physics, GIF and presentation-adapter checks
 make plots                      # regenerate CSV, SVG and GIF
 make check-style                # formatter, linter and type checker (C, Python, JavaScript)
