@@ -574,7 +574,16 @@ try {
     await p.waitForFunction(() => window.coachViews?.collide.seen.includes('collide'), null, {
       timeout: 10000,
     });
-    // B5 (#77): the how-to page lists the three walk-throughs and what this tab has read; "Practise again"
+    // How to play stops the running experiment and gives it back when the page closes.
+    await p.locator('#help-lab').click();
+    assert(await p.locator('#tmhelp').isVisible());
+    const heldAt = await p.textContent('#c-clock');
+    assert.equal(await p.locator('#tmhelp svg').count(), 5);
+    await p.waitForTimeout(600);
+    assert.equal(await p.textContent('#c-clock'), heldAt, 'time stands still behind the page');
+    await p.keyboard.press('Escape');
+    assert(await p.locator('#tmhelp').isHidden());
+    // B5 (#77): the step-by-step cards page lists the three walk-throughs and what this tab has read; "Practise again"
     // only forgets the lesson, so its cards run again the next time.
     await p.locator('#observatory .howto-open').click();
     assert(await p.locator('#howto').isVisible());
