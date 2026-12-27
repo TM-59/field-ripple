@@ -32,3 +32,9 @@ Covered by: `test_phi4`.
 ### REQ-kdv
 KdV solitons (`src/kdv.c`): the speed of a soliton within 1 % of twice its height and its shape within 0.5 % of 2κ²sech² for three κ, mass 4κ and momentum 8κ³/3 within 1e-6, and after a tall soliton overtakes a small one both heights within 0.5 % and the shifts within 0.02 of ±(1/κ) ln((κ₁ + κ₂)/(κ₁ − κ₂)), with mass kept within 1e-10 and momentum within 1e-4.
 Covered by: `test_kdv`.
+
+### REQ-maxwell
+The independent Yee model (`src/maxwell.c`): vacuum speed 1 and dielectric speed 1/n within 1 %
+for indices 1, 1.5 and 2, signed reflected/transmitted electric peaks within 0.005 of
+(1-n)/(1+n) and 2/(1+n), and peak-based R+T within 0.01 of 1 before boundary echoes arrive.
+Covered by: `test_maxwell`.
