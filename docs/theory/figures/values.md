@@ -76,3 +76,11 @@ Units: c = 1, lengths in units of the kink's rest width, energy in units where t
 | `kdv-shift-tall-0.1` | the tall soliton's shift on dx = 0.1 | 1.10121 | 1.09861 | 2.36e-03 |
 | `kdv-shift-small-0.1` | the small soliton's shift on dx = 0.1 | -2.19125 | -2.19722 | 2.72e-03 |
 | `kdv-lowest` | lowest crest seen during the collision, sampled every 0.05 (theory 2 (1 - 1/4)) | 1.49561 | 1.5 | 2.93e-03 |
+| `maxwell-r-1.5` | reflected peak at n = 1.5 (theory (1-n)/(1+n)) | -0.200047 | -0.2 | 2.33e-04 |
+| `maxwell-t-1.5` | transmitted peak at n = 1.5 (theory 2/(1+n)) | 0.800024 | 0.8 | 3.03e-05 |
+| `maxwell-speed-1.5` | speed of the transmitted peak at n = 1.5 | 0.666 | 0.666667 | 1.00e-03 |
+| `maxwell-energy-1.5` | r^2 + n t^2 of the peaks at n = 1.5 | 1.00008 | 1 | 7.69e-05 |
+| `maxwell-r-2.0` | reflected peak at n = 2.0 (theory (1-n)/(1+n)) | -0.333437 | -0.333333 | 3.11e-04 |
+| `maxwell-t-2.0` | transmitted peak at n = 2.0 (theory 2/(1+n)) | 0.666619 | 0.666667 | 7.12e-05 |
+| `maxwell-speed-2.0` | speed of the transmitted peak at n = 2.0 | 0.5 | 0.5 | 7.08e-14 |
+| `maxwell-energy-2.0` | r^2 + n t^2 of the peaks at n = 2.0 | 0.999943 | 1 | 5.75e-05 |
