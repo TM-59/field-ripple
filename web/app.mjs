@@ -1320,7 +1320,7 @@ const help = window.TmHelp.mount({
       resume.push(() => $('collide-run').click());
     }
   },
-  place: () => [mode, ls?.leg, ls?.scene, linePaused, paused, $('welcome').hidden, getLang()],
+  place: () => [mode, ls?.leg, ls?.scene, $('welcome').hidden, getLang()],
   clock: () => (mode === 'free' ? core()._fr_time() : (ls?.time ?? 0)),
   play: () => {
     lineStart();
