@@ -13,6 +13,7 @@
 #include "packet.h"
 #include "pair.h"
 #include "phi4.h"
+#include "quench.h"
 #include "render.h"
 #include "svg.h"
 #include "wave.h"
@@ -933,6 +934,113 @@ static int string_view(void)
     }
 }
 
+#define QUENCH_COLS 80
+#define QUENCH_ROWS 18 /* one row of history per unit of time */
+
+static int quench_start(Quench *q, unsigned seed)
+{
+    if (quench_init(q, 800, 0.1, 1.0) != 0) {
+        return -1;
+    }
+    quench_noise(q, 0.01, seed);
+    return 0;
+}
+
+/* One row of the history: '#' near +1, '.' near -1, ' ' undecided. */
+static void quench_row(const Quench *q, char row[QUENCH_COLS + 1])
+{
+    for (int c = 0; c < QUENCH_COLS; c++) {
+        double phi = q->phi[(c * 10) + 5];
+        row[c] = '.';
+        if (phi > -0.5) {
+            row[c] = phi < 0.5 ? ' ' : '#';
+        }
+    }
+    row[QUENCH_COLS] = '\0';
+}
+
+static void quench_status(const Quench *q, const char *eol)
+{
+    int walls = quench_walls(q);
+    printf("t %5.1f   walls %2d   energy %7.4f   %d walls at rest hold %7.4f%s", q->time, walls,
+           quench_energy(q), walls, walls * 2.0 * sqrt(2.0) / 3.0, eol);
+}
+
+/* Spontaneous symmetry breaking (handbook S40): a field at the top of the double well chooses
+ * between -1 and +1, and the domains through time run down the screen. Without a terminal it
+ * prints one quench up to t = 40. */
+static int quench_view(void)
+{
+    static Quench q;
+    static char rows[QUENCH_ROWS][QUENCH_COLS + 1];
+    unsigned seed = 1;
+    int used = 0;
+    if (quench_start(&q, seed) != 0) {
+        return 1;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        for (int step = 0; step <= 800; step++) {
+            if (step % 40 == 0) {
+                quench_row(&q, rows[0]);
+                printf("%4.0f %s\n", q.time, rows[0]);
+            }
+            if (step < 800) {
+                quench_step(&q);
+            }
+        }
+        quench_status(&q, "\n");
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    int paused = 0;
+    struct timespec tick = {0, 80 * 1000000L};
+    for (;;) {
+        char c;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 'p') {
+                paused = !paused;
+            }
+            if (c == ' ') {
+                used = 0;
+                if (quench_start(&q, ++seed) != 0) {
+                    return 1;
+                }
+            }
+        }
+        if (!paused) {
+            if (used == QUENCH_ROWS) {
+                memmove(rows[0], rows[1], sizeof rows - sizeof rows[0]);
+                used--;
+            }
+            quench_row(&q, rows[used++]);
+            for (int step = 0; step < 20; step++) {
+                quench_step(&q);
+            }
+        }
+        (void)fputs("\033[H", stdout);
+        for (int r = 0; r < QUENCH_ROWS; r++) {
+            printf("%s\033[K\n", r < used ? rows[r] : "");
+        }
+        quench_status(&q, "\033[K\n");
+        printf("space quench again (seed %u)  p pause  q quit\033[K\n", seed);
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--headless") == 0) {
@@ -946,6 +1054,9 @@ int main(int argc, char **argv)
     }
     if (argc > 1 && strcmp(argv[1], "--kdv") == 0) {
         return kdv_view();
+    }
+    if (argc > 1 && strcmp(argv[1], "--quench") == 0) {
+        return quench_view();
     }
     if (argc > 1 && strcmp(argv[1], "--string") == 0) {
         return string_view();
