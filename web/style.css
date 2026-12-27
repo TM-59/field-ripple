@@ -1037,7 +1037,7 @@
     border-left: 2px solid #4b5c69;
     padding-left: 10px;
   }
-  body[data-mode="entry"] .line-side {
+  body[data-mode="entry"] .line-side > :not(#help) {
     opacity: 0.55;
   }
   @media (max-width: 950px) {
