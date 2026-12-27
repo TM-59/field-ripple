@@ -42,10 +42,10 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 
 - `src/kdv.c` is a separate periodic field for u_t + 6uu_x + u_xxx = 0, stepped with the Zabusky–Kruskal leapfrog scheme, with solitons to place and a crest finder. Only `./field-ripple --kdv`, `tests/test_kdv.c` and page 9 of the handbook (S37) use it; `src/field.c` is unchanged.
 
-## Maxwell waves (issue #103, solver child #115)
+## Maxwell waves (issue #103)
 
 - `src/maxwell.c` is an independent Yee field for transverse E/H in a lossless, nonmagnetic dielectric, with vacuum c = 1 and clamped E at the ends. `tests/test_maxwell.c` checks wave speeds and signed Fresnel amplitudes; handbook page 10 is S38.
-- Numerical plots and terminal interaction remain in child #116. Do not close parent #103 until both children are complete.
+- Only `./field-ripple --maxwell`, `tests/test_maxwell.c` and page 10 use it. The view freezes at t = 140, before an echo from an end is back at the glass.
 
 ## BGM (2026-11-27, issue #34)
 

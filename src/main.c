@@ -9,6 +9,7 @@
 #include "field.h"
 #include "gif.h"
 #include "kdv.h"
+#include "maxwell.h"
 #include "packet.h"
 #include "pair.h"
 #include "phi4.h"
@@ -689,6 +690,133 @@ static int kdv_view(void)
     }
 }
 
+#define GLASS_COLS 80
+#define GLASS_TOP 8    /* rows above the axis, each 1/8 high */
+#define GLASS_BOTTOM 4 /* rows below it */
+#define GLASS_EDGE 100.0
+#define GLASS_END 140.0 /* before an echo from either end is back at the glass */
+
+/* A pulse of height 1 at x = 50 on its way to glass of index tenths / 10 that fills x >= 100. */
+static int glass_start(Maxwell *m, int tenths)
+{
+    if (maxwell_init(m, 2001, 0.1, tenths / 10.0, GLASS_EDGE) != 0) {
+        return -1;
+    }
+    return maxwell_pulse(m, 50.0, 4.0);
+}
+
+/* One frame of the glass view: E as bars above and below the axis, the glass dotted, then the time
+ * and the reflected and transmitted peaks against Fresnel's formulas. */
+static void glass_frame(const Maxwell *m, int tenths, const char *eol)
+{
+    double bar[GLASS_COLS] = {0.0};
+    double column = m->dx * (m->n - 1) / GLASS_COLS;
+    for (int j = 0; j < m->n; j++) {
+        int c = (int)(j * m->dx / column);
+        if (c < GLASS_COLS && fabs(m->e[j]) > fabs(bar[c])) {
+            bar[c] = m->e[j];
+        }
+    }
+    for (int r = GLASS_TOP; r >= -GLASS_BOTTOM; r--) {
+        char line[GLASS_COLS + 1];
+        for (int c = 0; c < GLASS_COLS; c++) {
+            int filled = r > 0 ? 8.0 * bar[c] >= r - 0.5 : 8.0 * bar[c] <= r + 0.5;
+            line[c] = (char)(c * column >= GLASS_EDGE ? '.' : ' ');
+            if (r == 0) {
+                line[c] = '-';
+            } else if (filled) {
+                line[c] = '#';
+            }
+        }
+        line[GLASS_COLS] = '\0';
+        printf(" %s%s", line, eol);
+    }
+    double index = tenths / 10.0;
+    printf("t %6.1f   vacuum | glass n = %.1f, light runs at %.3f%s", m->time, index, 1.0 / index,
+           eol);
+    /* The two pulses are clear of each other and of the surface 40 time units after the meeting. */
+    if (m->time >= 90.0) {
+        MaxwellPeak back = maxwell_peak(m, 0.0, GLASS_EDGE - 10.0);
+        MaxwellPeak on = maxwell_peak(m, GLASS_EDGE, 200.0);
+        printf(
+            "reflected %+.4f (Fresnel %+.4f)   transmitted %+.4f (Fresnel %+.4f)   energy %.4f%s",
+            back.value, (1.0 - index) / (1.0 + index), on.value, 2.0 / (1.0 + index),
+            back.value * back.value + index * on.value * on.value, eol);
+    } else {
+        printf("the pulse has not split yet%s", eol);
+    }
+}
+
+/* A light pulse meets glass (handbook S38): part of it bounces back upside down, the rest goes on
+ * slower and shorter. Without a terminal it prints t = 0, 50 and 100; an index in tenths can follow
+ * the option. */
+static int glass_view(const char *option)
+{
+    static Maxwell m;
+    int tenths = option ? (int)strtol(option, NULL, 10) : 15;
+    if (tenths < 10 || tenths > 30 || glass_start(&m, tenths) != 0) {
+        (void)fputs("--maxwell takes the refractive index in tenths, 10 to 30\n", stderr);
+        return 1;
+    }
+    if (!isatty(STDIN_FILENO)) {
+        glass_frame(&m, tenths, "\n");
+        for (int stop = 1000; stop <= 2000; stop += 1000) {
+            for (int step = 0; step < 1000; step++) {
+                maxwell_step(&m);
+            }
+            glass_frame(&m, tenths, "\n");
+        }
+        return 0;
+    }
+    tcgetattr(STDIN_FILENO, &saved);
+    struct termios raw = saved;
+    raw.c_lflag &= ~((tcflag_t)ICANON | (tcflag_t)ECHO);
+    raw.c_cc[VMIN] = 0;
+    raw.c_cc[VTIME] = 0;
+    tcsetattr(STDIN_FILENO, TCSANOW, &raw);
+    if (atexit(restore) != 0) {
+        restore();
+        return 1;
+    }
+    (void)fputs("\033[2J\033[?25l", stdout);
+    int paused = 0;
+    struct timespec tick = {0, 50 * 1000000L};
+    for (;;) {
+        char c;
+        int again = 0;
+        while (read(STDIN_FILENO, &c, 1) == 1) {
+            if (c == 'q') {
+                return 0;
+            }
+            if (c == 'p') {
+                paused = !paused;
+            }
+            if (c == 'r') {
+                again = 1;
+            }
+            if (c == 'w' && tenths < 30) {
+                tenths++;
+                again = 1;
+            }
+            if (c == 's' && tenths > 10) {
+                tenths--;
+                again = 1;
+            }
+        }
+        if (again && glass_start(&m, tenths) != 0) {
+            return 1;
+        }
+        for (int step = 0; step < 16 && !paused && m.time < GLASS_END; step++) {
+            maxwell_step(&m);
+        }
+        (void)fputs("\033[H", stdout);
+        glass_frame(&m, tenths, "\033[K\n");
+        puts("w/s denser / thinner glass  r send a new pulse  p pause  q quit\033[K");
+        (void)fflush(stdout);
+        nanosleep(&tick, NULL);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--headless") == 0) {
@@ -702,6 +830,9 @@ int main(int argc, char **argv)
     }
     if (argc > 1 && strcmp(argv[1], "--kdv") == 0) {
         return kdv_view();
+    }
+    if (argc > 1 && strcmp(argv[1], "--maxwell") == 0) {
+        return glass_view(argc > 2 ? argv[2] : NULL);
     }
     if (argc > 1 && strcmp(argv[1], "--phi4") == 0) {
         return phi4_view();
