@@ -48,7 +48,7 @@ export const text = {
       'ゲームオーバーは無い。うまくいかなかった回数が「失敗」に残る。',
       '電池が空になるとモーターが止まる。待てば、キットが充電してくれる。',
       '速すぎるまま印に入ると、モーターが少しの間止まる。',
-      '線の端から飛び出すか、1 つの区間に 200 より長くかかると、前の印から新しい turn で始める。',
+      '線の端から飛び出すと、前の印から新しい turn で始める。1 つの区間に 200 より長くかかった時も同じ。',
       '何も保存しない。頁を閉じると最初からになる。',
     ],
     unique: [
@@ -86,7 +86,7 @@ export const text = {
       'There is no game over. What went wrong is counted under Failures.',
       'An empty cell stops the motor. Wait, and Kit cranks some charge back in.',
       'Coming into a mark too fast jams the motor for a moment.',
-      'Running off the end of the line, or taking longer than 200 on one leg, starts a new turn from the last mark.',
+      'Running off the end of the line starts a new turn from the last mark. So does taking longer than 200 on one leg.',
       'Nothing is saved. Closing the page starts the night over.',
     ],
     unique: [
