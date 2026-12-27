@@ -59,9 +59,9 @@ It appears when "Collisions & breathers" is opened from the entrance (the free o
 
 No new physics, characters, story or score are added.
 
-## How-to page (B5 #77)
+## Step-by-step cards page (B5 #77)
 
-The dialog opened by "? How to play" on the entrance and in free observation lists the full text of the steps of the 3 onboardings (free observation, The Flood Line, collisions and breathers) and whether each was read in this tab.
+The dialog opened by "? Step-by-step cards" on the entrance and in free observation lists the full text of the steps of the 3 onboardings (free observation, The Flood Line, collisions and breathers) and whether each was read in this tab.
 "Practise again" only marks that onboarding as unread, so its card starts from the first step the next time that screen opens (the counted actions are emptied too).
 It never touches the C values of the field, the night or the collisions, and saves nothing (a new tab starts unread). Practice results never mix into the story's progress or the field arrays (the card only counts).
 

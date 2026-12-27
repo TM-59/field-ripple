@@ -49,6 +49,12 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 - `src/wave.c` (the plucked string, page 11, S39) is used only by `./field-ripple --string`, `tests/test_wave.c` and the handbook. At the Courant number 1 its scheme is exact; the view uses that, the tests also measure 0.5 and 0.8.
 - `src/quench.c` (the damped double well, page 12, S40) is used only by `./field-ripple --quench`, `tests/test_quench.c` and the handbook. `src/phi4.c` stays the undamped kink of S36.
 
+## How to play
+
+- How to play sits above the motor buttons on the line and at the top of free observation. `web/help.js` draws the page: it is a copy of the shared file, so do not edit it. The words and pictures are in `web/help_text.mjs` (Japanese and English). Whatever was running waits while the page is open.
+- `make help-check` compares the page's numbers and button names with `src/line.c`, `src/line.h` and `web/i18n.mjs`. When a control, a limit or a label changes, change the page in the same PR.
+- The step-by-step cards (`web/howto.mjs`) list the onboarding cards and also open from the bottom of the page.
+
 ## BGM (2026-11-27, issue #34)
 
 - Only the browser version has BGM. `cue()` in `web/bgm.mjs` picks the track from the screen: entrance, free observation and collision screens = observatory (the base ballad); night hops = line (the battle role, pulse); scenes = story (0.7x, 0.4x in heavy scenes and while the night is paused); dawn = dawn. All instrumental. The terminal version and CSV/SVG/GIF are silent.
