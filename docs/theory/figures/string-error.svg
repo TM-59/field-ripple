@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 424" width="720" height="424" font-family="sans-serif" font-size="12">
+<rect width="720" height="424" fill="#ffffff"/>
+<text x="70" y="26" font-size="16" font-weight="bold" fill="#222">Largest difference from d'Alembert's formula at t = 30</text>
+<line x1="70.0" y1="44" x2="70.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="344.0" x2="700" y2="344.0" stroke="#e3e3e3"/>
+<text x="70.0" y="362" text-anchor="middle" fill="#444">0.1</text>
+<text x="62" y="348.0" text-anchor="end" fill="#444">-0.203</text>
+<line x1="196.0" y1="44" x2="196.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="284.0" x2="700" y2="284.0" stroke="#e3e3e3"/>
+<text x="196.0" y="362" text-anchor="middle" fill="#444">0.28</text>
+<text x="62" y="288.0" text-anchor="end" fill="#444">0.69</text>
+<line x1="322.0" y1="44" x2="322.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="224.0" x2="700" y2="224.0" stroke="#e3e3e3"/>
+<text x="322.0" y="362" text-anchor="middle" fill="#444">0.46</text>
+<text x="62" y="228.0" text-anchor="end" fill="#444">1.58</text>
+<line x1="448.0" y1="44" x2="448.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="164.0" x2="700" y2="164.0" stroke="#e3e3e3"/>
+<text x="448.0" y="362" text-anchor="middle" fill="#444">0.64</text>
+<text x="62" y="168.0" text-anchor="end" fill="#444">2.48</text>
+<line x1="574.0" y1="44" x2="574.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="104.0" x2="700" y2="104.0" stroke="#e3e3e3"/>
+<text x="574.0" y="362" text-anchor="middle" fill="#444">0.82</text>
+<text x="62" y="108.0" text-anchor="end" fill="#444">3.37</text>
+<line x1="700.0" y1="44" x2="700.0" y2="344" stroke="#e3e3e3"/>
+<line x1="70" y1="44.0" x2="700" y2="44.0" stroke="#e3e3e3"/>
+<text x="700.0" y="362" text-anchor="middle" fill="#444">1</text>
+<text x="62" y="48.0" text-anchor="end" fill="#444">4.26</text>
+<rect x="70" y="44" width="630" height="300" fill="none" stroke="#888"/>
+<text x="385" y="388" text-anchor="middle" fill="#222">Courant number c dt / dx</text>
+<text transform="translate(16 194) rotate(-90)" text-anchor="middle" fill="#222">10000 x difference</text>
+<polyline fill="none" stroke="#1f77b4" stroke-width="2" points="70.0,57.6 140.0,65.9 210.0,79.7 280.0,99.0 350.0,123.8 420.0,154.1 490.0,190.0 560.0,231.2 630.0,278.1 700.0,330.4 "/>
+<rect x="70" y="400" width="12" height="12" fill="#1f77b4"/><text x="88" y="411" fill="#222">dx = 0.04</text>
+<polyline fill="none" stroke="#d62728" stroke-width="2" points="70.0,262.2 140.0,264.3 210.0,267.7 280.0,272.5 350.0,278.7 420.0,286.3 490.0,295.3 560.0,305.6 630.0,317.3 700.0,330.4 "/>
+<rect x="385" y="400" width="12" height="12" fill="#d62728"/><text x="403" y="411" fill="#222">dx = 0.02</text>
+</svg>

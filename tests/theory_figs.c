@@ -9,7 +9,9 @@
 #include "../src/packet.h"
 #include "../src/pair.h"
 #include "../src/phi4.h"
+#include "../src/quench.h"
 #include "../src/svg.h"
+#include "../src/wave.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -1249,6 +1251,136 @@ static void fig_maxwell(void)
          "1000 x difference", 31, errors, 4);
 }
 
+/* The pluck of tests/test_wave.c on a string of length 40 with c = 1. */
+static double figure_pluck(double x) { return exp(-0.5 * pow((x - 14.0) / 1.5, 2.0)); }
+
+static void string_to(Wave *w, double t)
+{
+    for (int k = (int)((t - w->time) / w->dt + 0.5); k > 0; k--) {
+        wave_step(w);
+    }
+}
+
+/* Largest difference from d'Alembert's formula at t = 30. */
+static double string_error(double dx, double courant)
+{
+    static Wave w;
+    if (wave_init(&w, (int)(40.0 / dx + 0.5) + 1, dx, 1.0, courant) != 0) {
+        exit(1);
+    }
+    wave_release(&w, (WaveStart){figure_pluck, NULL});
+    string_to(&w, 30.0);
+    double worst = 0.0;
+    for (int j = 0; j < w.n; j++) {
+        double exact = wave_dalembert(&w, figure_pluck, j * w.dx);
+        worst = fmax(worst, fabs(w.now[j] - exact));
+    }
+    return worst;
+}
+
+static void fig_string(void)
+{
+    static Wave w;
+    static float at0[1001], at10[1001], at30[1001];
+    if (wave_init(&w, 1001, 0.04, 1.0, 1.0) != 0) {
+        exit(1);
+    }
+    wave_release(&w, (WaveStart){figure_pluck, NULL});
+    float *const shots[] = {at0, at10, at30};
+    const double times[] = {0.0, 10.0, 30.0};
+    for (int k = 0; k < 3; k++) {
+        string_to(&w, times[k]);
+        for (int j = 0; j < w.n; j++) {
+            xs[j] = (float)(j * w.dx);
+            shots[k][j] = (float)w.now[j];
+        }
+    }
+    Series pluck[] = {{"t = 0", at0, "#7f7f7f"},
+                      {"t = 10, two halves", at10, "#1f77b4"},
+                      {"t = 30, after one echo each", at30, "#d62728"}};
+    plot("string-pluck.svg", "A string plucked at 14 and let go, c = 1", "position x", "u", w.n,
+         pluck, 3);
+
+    static float coarse[10], fine[10];
+    for (int k = 0; k < 10; k++) {
+        double courant = 0.1 * (k + 1);
+        xs[k] = (float)courant;
+        coarse[k] = (float)(1e4 * string_error(0.04, courant));
+        fine[k] = (float)(1e4 * string_error(0.02, courant));
+    }
+    Series errors[] = {{"dx = 0.04", coarse, "#1f77b4"}, {"dx = 0.02", fine, "#d62728"}};
+    plot("string-error.svg", "Largest difference from d'Alembert's formula at t = 30",
+         "Courant number c dt / dx", "10000 x difference", 10, errors, 2);
+    value("string-error-half", "largest gap to d'Alembert at t = 30, dx = 0.02, Courant number 0.5",
+          string_error(0.02, 0.5), 0.0);
+    value("string-error-one", "the same at the Courant number 1", string_error(0.02, 1.0), 0.0);
+}
+
+static void fig_quench(void)
+{
+    static Quench q;
+    static float early[800], late[800], energy[121], walls[121];
+    const double wall = 2.0 * sqrt(2.0) / 3.0;
+    if (quench_init(&q, 800, 0.1, 1.0) != 0) {
+        exit(1);
+    }
+    quench_noise(&q, 2);
+    for (int t = 0; t <= 60; t++) {
+        for (int j = 0; j < q.n && (t == 9 || t == 60); j++) {
+            (t == 9 ? early : late)[j] = (float)q.phi[j];
+        }
+        for (int step = 0; step < 20 && t < 60; step++) {
+            quench_step(&q);
+        }
+    }
+    for (int j = 0; j < q.n; j++) {
+        xs[j] = (float)(j * q.dx);
+    }
+    Series field[] = {{"t = 9, still choosing", early, "#ff7f0e"}, {"t = 60", late, "#1f77b4"}};
+    plot("quench-field.svg", "A ring of length 80 chooses between -1 and +1 (seed 2)", "position x",
+         "phi", q.n, field, 2);
+
+    /* Eight rings of length 400, as in tests/test_quench.c. */
+    double total = 0.0;
+    int count = 0;
+    for (unsigned seed = 1; seed <= 8; seed++) {
+        if (quench_init(&q, 4000, 0.1, 1.0) != 0) {
+            exit(1);
+        }
+        quench_noise(&q, seed);
+        for (int t = 0; t <= 60; t++) {
+            if (t >= 10) {
+                xs[t - 10] = (float)t;
+                energy[t - 10] += (float)(quench_energy(&q) / wall / 8.0);
+                walls[t - 10] += (float)quench_walls(&q) / 8.0F;
+            }
+            for (int step = 0; step < 20 && t < 60; step++) {
+                quench_step(&q);
+            }
+        }
+        total += quench_energy(&q);
+        count += quench_walls(&q);
+    }
+    Series fall[] = {{"energy / (2 sqrt(2) / 3)", energy, "#d62728"},
+                     {"number of walls", walls, "#1f77b4"}};
+    plot("quench-energy.svg", "Energy in units of one wall, mean of eight rings of length 400",
+         "time t", "walls", 51, fall, 2);
+    value("quench-energy-per-wall", "their energy per wall (theory 2 sqrt(2) / 3)", total / count,
+          wall);
+
+    if (quench_init(&q, 400, 0.1, 1.0) != 0) {
+        exit(1);
+    }
+    for (int j = 0; j < 400; j++) {
+        q.phi[j] = j >= 100 && j < 300 ? 1.0 : -1.0;
+    }
+    for (int step = 0; step < 1200; step++) {
+        quench_step(&q);
+    }
+    value("quench-one-wall", "half the energy of two walls 20 apart", 0.5 * quench_energy(&q),
+          wall);
+}
+
 int main(int argc, char **argv)
 {
     (void)snprintf(dir, sizeof dir, "%s", argc > 1 ? argv[1] : "docs/theory/figures");
@@ -1287,6 +1419,8 @@ int main(int argc, char **argv)
     fig_phi4();
     fig_kdv();
     fig_maxwell();
+    fig_string();
+    fig_quench();
     if (fclose(values) != 0) {
         return 1;
     }

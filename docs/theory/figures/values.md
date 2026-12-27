@@ -84,3 +84,7 @@ Units: c = 1, lengths in units of the kink's rest width, energy in units where t
 | `maxwell-t-2.0` | transmitted peak at n = 2.0 (theory 2/(1+n)) | 0.666619 | 0.666667 | 7.12e-05 |
 | `maxwell-speed-2.0` | speed of the transmitted peak at n = 2.0 | 0.5 | 0.5 | 7.08e-14 |
 | `maxwell-energy-2.0` | r^2 + n t^2 of the peaks at n = 2.0 | 0.999943 | 1 | 5.75e-05 |
+| `string-error-half` | largest gap to d'Alembert at t = 30, dx = 0.02, Courant number 0.5 | 7.68077e-05 | 0 | 7.68e-05 |
+| `string-error-one` | the same at the Courant number 1 | 1.1352e-13 | 0 | 1.14e-13 |
+| `quench-energy-per-wall` | their energy per wall (theory 2 sqrt(2) / 3) | 0.942486 | 0.942809 | 3.43e-04 |
+| `quench-one-wall` | half the energy of two walls 20 apart | 0.942652 | 0.942809 | 1.67e-04 |
