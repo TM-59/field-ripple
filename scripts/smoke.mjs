@@ -109,11 +109,30 @@ const track = (page, { fallback = false } = {}) => {
 await mkdir('docs/images', { recursive: true });
 await mkdir('out', { recursive: true });
 /**
+ * An open scene is captured with its picture in place, not halfway through the fade.
+ * @param {import('playwright').Page} page
+ */
+async function settle(page) {
+  if (!(await page.locator('#scene').isVisible())) return;
+  await page.locator('#scene-art.ready').waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    for (const motion of document.getElementById('scene')?.getAnimations({ subtree: true }) ?? [])
+      motion.finish();
+  });
+}
+/**
  * @param {import('playwright').Page} page
  * @param {string} name
  */
-const shot = (page, name) =>
-  page.screenshot({ path: `docs/images/${name}.jpg`, type: 'jpeg', quality: 85, fullPage: true });
+const shot = async (page, name) => {
+  await settle(page);
+  await page.screenshot({
+    path: `docs/images/${name}.jpg`,
+    type: 'jpeg',
+    quality: 85,
+    fullPage: true,
+  });
+};
 try {
   browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
