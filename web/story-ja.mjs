@@ -1,4 +1,4 @@
-// The Flood Line's scenes in Japanese (#80). The same shape as SCENES in app.mjs, one entry per scene, line and
+// The Flood Line's scenes in Japanese (#80). The same shape as SCENES in story-en.mjs, one entry per scene, line and
 // answer in the same order: the English words stay the original, and this file only translates them. What a
 // scene changes (the cell, the next mark, the needle's wobble, the leak, the drum) belongs to the C night
 // (src/line.c) and does not change with the words. The speakers are written in katakana.

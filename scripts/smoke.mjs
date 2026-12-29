@@ -803,8 +803,7 @@ try {
   assert.equal(await story.locator('#scene-history .row').count(), 2);
   await story.locator('#scene-log').click();
   await story.locator('#lang').click();
-  sv = await line(story);
-  assert.match(sv.sceneText ?? '', /past the red line/);
+  assert.match((await story.textContent('#scene-text')) ?? '', /past the red line/);
   await story.locator('#lang').click();
   await toAnswers(story, true);
   assert.equal(await story.textContent('#scene-options .answer'), '最初の turn を送る');
