@@ -35,3 +35,17 @@ A local gemma4:e4b draft proposed checks for a hero, enemies, title artwork, ima
 - `docs/images/mobile.jpg`: actual 390-pixel touch-controlled observation.
 
 The numeric art score is a material-completeness proxy, not a judgment of artistic quality. Human first-use impressions and physical-device readability remain unverified.
+
+## Progress-responsive title stages (#129)
+
+Five lighting and atmosphere stages (`assets/title-stage-0.jpg` through `assets/title-stage-4.jpg`, 1440 × 960 progressive JPEG, 95–156 KB each) are derived directly from the original `assets/observatory.jpg` illustration using Pillow color-channel relighting and screen-blended bloom masks (no external APIs, no third-party assets, and no bare geometric placeholders):
+
+| Stage | File | Trigger (from `field-ripple.collection.v1`) | Visual change |
+|---|---|---|---|
+| 0 | `assets/title-stage-0.jpg` | Initial state (`0%`) | Cold blackout midnight: dimmed indigo chamber, muted lamps and sleeping ribbon |
+| 1 | `assets/title-stage-1.jpg` | First unlock (`>= 1` record) | Warm amber relay lamps and left brass generator lit; cyan wave still quiet |
+| 2 | `assets/title-stage-2.jpg` | Early path / bell (`>= 25%` or fork/bell) | Vivid cyan sine-Gordon kink glowing across the rails and reflecting on the floor |
+| 3 | `assets/title-stage-3.jpg` | Late crisis (`>= 55%` or `ford`/`cut`) | Full cyan wave and brass glow with rose-crimson pre-dawn breaking in the right archway |
+| 4 | `assets/title-stage-4.jpg` | Any ending reached or `>= 85%` | Golden-amber sunrise flooding through the mountain archway and tall windows |
+
+Only the single active stage image is loaded on entry; advancing a stage crossfades smoothly (`1.4s`, instant under `prefers-reduced-motion: reduce`). If the active asset returns 404, `#art-warning` is shown and all controls and physics plots continue working.
