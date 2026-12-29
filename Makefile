@@ -96,7 +96,7 @@ web: dist/field.mjs
 	mkdir -p dist/bgm
 	cp web/bgm/* dist/bgm/
 	mkdir -p dist/assets
-	cp assets/observatory.jpg assets/title-stage-*.jpg dist/assets/
+	cp assets/observatory.jpg assets/title-stage-*.jpg assets/scene-*.jpg assets/face-*.jpg dist/assets/
 	python3 scripts/check_size.py
 
 dist/field.mjs: src/field.c src/observer.c src/line.c src/line_web.c src/pair.c src/pair_web.c src/field.h src/observer.h src/line.h src/pair.h
