@@ -92,11 +92,11 @@ bench: bench_field
 	./bench_field
 
 web: dist/field.mjs
-	cp web/index.html web/style.css web/app.mjs web/collide.mjs web/bgm.mjs web/i18n.mjs web/celebrate.mjs web/coach.mjs web/howto.mjs web/help.js web/help_text.mjs web/story-ja.mjs dist/
+	cp web/index.html web/style.css web/app.mjs web/collide.mjs web/bgm.mjs web/i18n.mjs web/celebrate.mjs web/coach.mjs web/howto.mjs web/help.js web/help_text.mjs web/story-ja.mjs web/records.mjs dist/
 	mkdir -p dist/bgm
 	cp web/bgm/* dist/bgm/
 	mkdir -p dist/assets
-	cp assets/observatory.jpg dist/assets/
+	cp assets/observatory.jpg assets/title-stage-*.jpg dist/assets/
 	python3 scripts/check_size.py
 
 dist/field.mjs: src/field.c src/observer.c src/line.c src/line_web.c src/pair.c src/pair_web.c src/field.h src/observer.h src/line.h src/pair.h
