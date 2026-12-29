@@ -52,7 +52,7 @@ Only the single active stage image is loaded on entry; advancing a stage crossfa
 
 ## The Flood Line: scene pictures and portraits (#131)
 
-Five key scenes have a picture of their own, the other four share the view of your hands at the motor, and each speaker has a portrait. All are original designs made for this game with the open model FLUX.2 [klein] 4B (Apache-2.0) from the prompts below. There is no reference image, no third-party material and no named style or work.
+Five key scenes have a picture of their own, the other three share the view of your hands at the motor, and each speaker has a portrait. All are original designs made for this game with the open model FLUX.2 [klein] 4B (Apache-2.0) from the prompts below. There is no reference image, no third-party material and no named style or work.
 
 Size 1344 × 768, 4 steps. The outer 3 % was cut off, scenes were resized to 1280 × 720 and saved as progressive JPEG, and the portraits are 256 × 256 crops.
 
