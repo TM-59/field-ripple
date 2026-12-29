@@ -8,7 +8,7 @@ SRC     := src/field.c src/svg.c src/render.c src/gif.c src/pair.c src/packet.c 
 EMCC    ?= emcc
 PORT    ?= 4190
 
-.PHONY: all test bench story story-check web smoke help-check voices-check play plots clean theory-figs theory-check
+.PHONY: all test bench story story-check web smoke help-check voices-check voices-smoke play plots clean theory-figs theory-check
 all: field-ripple
 
 field-ripple: $(SRC) src/main.c src/pair.h src/packet.h src/phi4.h src/kdv.h src/maxwell.h src/wave.h src/quench.h
@@ -113,6 +113,10 @@ help-check:
 # One voice a page in every scene, branch and ending, in both languages (no browser).
 voices-check:
 	node scripts/voices-test.mjs
+
+# Every page of every scene on a desktop and a phone held both ways (local only).
+voices-smoke: web voices-check
+	node scripts/voices-smoke.mjs
 
 smoke: web help-check voices-check
 	node scripts/smoke.mjs
