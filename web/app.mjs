@@ -6,7 +6,24 @@ import createField from './field.mjs';
 import { icons, text } from './help_text.mjs';
 import { startHowTo } from './howto.mjs';
 import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.mjs';
+import {
+  buttonLabel,
+  completionPercent,
+  ITEMS,
+  loadRecords,
+  mountRecordsModal,
+  observeCollide,
+  observeFree,
+  observeLine,
+  saveRecords,
+  TITLE_STAGE_COUNT,
+  titleStage,
+  titleStageAsset,
+} from './records.mjs';
+import { CALLS, CAST, SCENES } from './story-en.mjs';
 import { CALLS_JA, SCENES_JA, SPEAKERS_JA } from './story-ja.mjs';
+import { createStoryView } from './story-view.mjs';
+import { pagesOf } from './voices.mjs';
 
 /** @param {string} id */
 const $ = (id) => {
@@ -110,16 +127,127 @@ const howto = startHowTo([
 const canvas = $as('field-plot', HTMLCanvasElement),
   ctx = context2d(canvas);
 const pi = Math.PI;
-const art = new Image();
-art.src = new URL('./assets/observatory.jpg', import.meta.url).href;
-art
-  .decode()
-  .then(() => {
-    artLoaded = true;
-  })
-  .catch(() => {
-    $('art-warning').hidden = false;
-  });
+const recordsState = loadRecords();
+let activeTitleStage = titleStage(recordsState);
+let activeArtSrc = titleStageAsset(activeTitleStage);
+/** @type {HTMLDivElement} */
+const welcomeArt = $as('welcome-art', HTMLDivElement);
+const welcomeEl = $('welcome');
+welcomeEl.style.setProperty('--title-art', `url("${activeArtSrc}")`);
+
+/**
+ * Loads one title stage image lazily (only the active stage is fetched).
+ * @param {number} stage
+ * @param {boolean} animate
+ * @returns {Promise<void>}
+ */
+function applyTitleStage(stage, animate) {
+  const clamped = Math.max(0, Math.min(TITLE_STAGE_COUNT - 1, Math.floor(stage)));
+  const src = titleStageAsset(clamped);
+  const img = new Image();
+  img.src = new URL(src, import.meta.url).href;
+  return img
+    .decode()
+    .then(() => {
+      artLoaded = true;
+      $('art-warning').hidden = true;
+      activeTitleStage = clamped;
+      activeArtSrc = src;
+      if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        welcomeArt.classList.remove('fade-in');
+        welcomeEl.style.setProperty('--title-art', `url("${src}")`);
+      } else {
+        welcomeEl.style.setProperty('--title-art-next', `url("${src}")`);
+        welcomeArt.classList.remove('fade-in');
+        void welcomeArt.offsetWidth;
+        welcomeArt.classList.add('fade-in');
+        setTimeout(() => {
+          welcomeEl.style.setProperty('--title-art', `url("${src}")`);
+          welcomeArt.classList.remove('fade-in');
+        }, 1450);
+      }
+      syncRecordsView();
+    })
+    .catch(() => {
+      if (clamped === activeTitleStage) {
+        artLoaded = false;
+        $('art-warning').hidden = false;
+      }
+      syncRecordsView();
+    });
+}
+void applyTitleStage(activeTitleStage, false);
+
+function syncRecordsButtons() {
+  const label = buttonLabel(recordsState, getLang());
+  const fresh = recordsState.unseen.size > 0;
+  for (const btn of buttonsOf('.records-open')) {
+    btn.textContent = label;
+    btn.classList.toggle('fresh', fresh);
+  }
+}
+
+/** @type {(() => void)[]} */
+let recordsResume = [];
+const recordsModal = mountRecordsModal({
+  state: recordsState,
+  getLang,
+  onPause: (on) => {
+    if (!on) {
+      for (const go of recordsResume) go();
+      recordsResume = [];
+      return;
+    }
+    if (mode === 'line' && !linePaused) {
+      linePause(true);
+      recordsResume.push(() => linePause(false));
+    }
+    if (mode === 'free' && !paused) {
+      setPaused(true);
+      recordsResume.push(() => setPaused(false));
+    }
+    if (window.collideView?.running && collide) {
+      collide.pause();
+      recordsResume.push(() => $('collide-run').click());
+    }
+  },
+  onViewed: () => {
+    syncRecordsButtons();
+    syncRecordsView();
+  },
+});
+
+function syncRecordsView() {
+  window.recordsView = {
+    percent: completionPercent(recordsState),
+    unlocked: recordsState.unlocked.size,
+    total: ITEMS.length,
+    stage: activeTitleStage,
+    stageCount: TITLE_STAGE_COUNT,
+    artSrc: activeArtSrc,
+    open: () => recordsModal.open(),
+    close: () => recordsModal.close(),
+    previewStage: (stage) => applyTitleStage(stage, false),
+  };
+}
+
+/** @param {boolean} changed */
+function afterRecordChange(changed) {
+  if (!changed) return;
+  saveRecords(recordsState);
+  syncRecordsButtons();
+  const nextStage = titleStage(recordsState);
+  if (nextStage > activeTitleStage) {
+    void applyTitleStage(nextStage, true);
+  }
+  syncRecordsView();
+}
+
+for (const btn of buttonsOf('.records-open')) {
+  btn.addEventListener('click', () => recordsModal.open());
+}
+syncRecordsButtons();
+syncRecordsView();
 
 function clearInput() {
   keys.clear();
@@ -313,7 +441,16 @@ function update() {
     held: [...keys, ...pointers.values()],
     coach: freeCoach.view(),
   };
-  if (started && mode === 'free') plot();
+  if (started && mode === 'free') {
+    afterRecordChange(
+      observeFree(recordsState, {
+        velocity: state.velocity,
+        width: state.width,
+        time: state.time,
+      }),
+    );
+    plot();
+  }
 }
 function direction() {
   const held = new Set([...keys, ...pointers.values()]);
@@ -344,6 +481,7 @@ function frame(now) {
     if (k.mode === 0 && k.param !== 0.5) collideDid.preset = true;
     if (k.mode === 1) collideDid.breather = true;
     if (k.mode === 1 && k.running) collideDid.breatherRun = true;
+    afterRecordChange(observeCollide(recordsState, { mode: k.mode, time: k.time, start: k.start }));
   }
   collideCoach.tick(now, mode !== 'free');
   window.coachViews = {
@@ -504,177 +642,33 @@ const lineDone = () => ls && ls.leg >= 5;
 
 // Scenes open where the C night says (src/line.c); index = LS_* in src/line.h.
 /**
- * @typedef {object} Scene
- * @property {string} id
- * @property {string} title
- * @property {string[][]} [lines]
- * @property {string[][]} [fordLines]
- * @property {string[][]} [endings]
- * @property {string[]} options
- * @property {boolean} [heavy]
- * @property {string} [note]
- */
-/**
  * The words of scene `s` in the page's language: the English original, or the Japanese of web/story-ja.mjs in
  * the same shape (C3 #80). What the scene changes is the C night's, so only the words differ.
- * @param {Scene} s
+ * @param {import('./story-en.mjs').Scene} s
  */
 function sceneWords(s) {
   return getLang() === 'ja' ? { ...s, ...SCENES_JA[s.id] } : s;
 }
 /** @param {string} who */
 const speaker = (who) => (getLang() === 'ja' ? (SPEAKERS_JA[who] ?? who) : who);
-/** @type {Scene[]} */
-const SCENES = [
-  {
-    id: 'hut',
-    title: 'The relay hut, ten at night',
-    lines: [
-      ['Ada', "Dam's talking. Hear it? That groan is the spillway gate."],
-      [
-        'Ada',
-        "I've wound your cell past the red line. That's the last of the hut's charge, so don't waste it on me.",
-      ],
-      [
-        'Ada',
-        "One push to send a turn. One push to stop it. A third push is charge you haven't got.",
-      ],
-      [
-        'Kit',
-        "I'm on the catch arm at the weir, I've got my hand right on it, and if your turn comes in too fast I'll shout. You'll hear me. Everybody always hears me.",
-      ],
-    ],
-    note: 'Hold → (Down the valley) to run the motor that way and ← to run it back. The motor takes a breath to spin up and to spin down. Bring the turn to the weir mark and let it stand still: the catch arm takes it and rings the bell.',
-    options: ['Send the first turn'],
-  },
-  {
-    id: 'stones',
-    title: 'Two bells',
-    lines: [
-      [
-        'Kit',
-        "Weir bell rang! I heard it from here. The river's at the second stone, Ada. The second stone, and it hasn't stopped raining since six.",
-      ],
-      [
-        'Kit',
-        'The low road is full of carts. And the late bus brings the choir home over the ford at one. Mr Hale drives it, and he always takes the ford.',
-      ],
-      [
-        'Ada',
-        "The mill bell is a short run. The church bell is a long one, but the sexton has a crank. Ring his and he'll wind charge back to you.",
-      ],
-      ['Ada', "Pick one. The river won't wait for me to finish."],
-    ],
-    options: [
-      'Ring the mill bell (short span)',
-      'Ring the church bell (long span, the sexton cranks back)',
-    ],
-  },
-  {
-    id: 'bell',
-    title: 'The bell',
-    lines: [
-      [
-        'Kit',
-        "It's ringing! They heard it, the carts are turning, the whole low road is turning up the hill past the quarry, I can see them going—",
-      ],
-      [
-        'Kit',
-        "I'm taking the cell out of my board. It's going in the line. Don't argue, Ada. I know you're going to argue.",
-      ],
-      ['Ada', "I wasn't going to argue."],
-    ],
-    note: "Kit's board cell goes into yours. With it, your cell is less likely to run dry once the night turns wet.",
-    options: ["Take Kit's cell"],
-  },
-  {
-    id: 'spill',
-    title: 'The spillway',
-    heavy: true,
-    lines: [
-      ['Ada', 'Stop talking, both of you. Listen.'],
-      ['', 'Under the rain there is a new sound, wide and steady, like a road full of lorries.'],
-      ['Ada', "The spillway's gone over."],
-      ['Kit', 'They said it would hold till May. They stood on the bridge and said May!'],
-      ['Ada', "Being right won't lower it, Kit."],
-      [
-        'Ada',
-        "When the water reaches your door, your cell will bleed and the speed needle will shake. Get the next turn up to the gorge while you're still dry.",
-      ],
-    ],
-    options: ['Send it back up to the gorge'],
-  },
-  {
-    id: 'ford',
-    title: 'One o’clock',
-    heavy: true,
-    lines: [
-      [
-        'Kit',
-        "The late bus isn't back. Ada, it isn't back. Mr Hale always takes the ford, I told you he always takes it—",
-      ],
-      [
-        'Ada',
-        'The ford bell’s post is under the water line. A turn can reach it, but it has to sit on the arm until the bell has rung, and that arm is low in the water.',
-      ],
-      [
-        'Ada',
-        'Or ring the hill siren. Dry posts. The whole town hears it, and the line is still ours afterwards.',
-      ],
-      ['Kit', 'There are twenty-two kids on that bus.'],
-      ['Ada', 'I can count, Kit.'],
-    ],
-    note: 'The ferry house connects its dry cell to the ford branch: it bypasses your leaking cell. The bell is farther away, and you must hold it ringing. The hill siren is a shorter run on your wet cell.',
-    options: [
-      'Send it down to the ford bell (past the water line, then hold it while the bell rings)',
-      'Ring the hill siren (dry posts, the town hears it)',
-    ],
-  },
-  {
-    id: 'cut',
-    title: 'The lower posts',
-    heavy: true,
-    lines: [
-      [
-        'Kit',
-        "The siren's going, the whole hill can hear it. I can't see the ford road from here, I can't see anything past the— the posts. The posts below me are going over one after another, the arm's tipping, I can't—",
-      ],
-      ['', 'The line goes slack below the weir. The voice wire hums. Nobody shouts the brake.'],
-      ['Ada', 'Bring the last one up to my arm. When it rings, I’ll come down.'],
-      ['You', 'One push to send it. One push to stop it.'],
-    ],
-    fordLines: [
-      [
-        'Kit',
-        "It's ringing under the water, Ada, I can hear it, it sounds like— the posts. The posts below me are going over one after another, the arm's tipping, I can't—",
-      ],
-      ['', 'The line goes slack below the weir. The voice wire hums. Nobody shouts the brake.'],
-      ['Ada', 'Bring the last one up to my arm. When it rings, I’ll come down.'],
-      ['You', 'One push to send it. One push to stop it.'],
-    ],
-    note: "Nobody reads the turn at the far end now: the speed needle shakes. Ada's old arm at the dam road jams under a fast turn, and a dry cell has no crank any more: the turn coasts off and Ada winds a fresh one at your last mark.",
-    options: ['Carry the last turn up to the dam road'],
-  },
-  {
-    id: 'dawn',
-    title: 'First light',
-    endings: [
-      [
-        'First light. The late bus is parked on the hill road with twenty-two coats drying over its seats.',
-        'Mr Hale says he heard a bell where no bell should be, out in the brown water, and turned round at the ford.',
-        'Ada comes down the dam road at five with her crank on her back.',
-        'The ford bell went under with the lower posts. Kit sits on the bus step and asks who is going to cast another.',
-      ],
-      [
-        'First light. The town spent the night on the hill, and the siren is still going because nobody has thought to stop it.',
-        'The bus comes in at noon by the quarry road. Mr Hale waited all night in the chapel at the ford for a bell that never rang; the choir slept in the pews.',
-        'Ada comes down the dam road at five with her crank on her back.',
-        "Kit walks down the hill to meet the bus and doesn't say anything for a long time.",
-      ],
-    ],
-    options: ['Start the night again'],
-  },
-];
+/**
+ * The picture of a scene; the dawn has one per ending. In the others you are at the motor, hearing the wire.
+ * @type {Record<string, string[]>}
+ */
+const SCENE_ART = {
+  hut: ['hut'],
+  bell: ['bell'],
+  cut: ['cut'],
+  dawn: ['dawn-ford', 'dawn-siren'],
+};
+/** @param {string} name */
+const asset = (name) => new URL(`./assets/${name}.jpg`, import.meta.url).href;
+const story = createStoryView({
+  box: $('scene'),
+  label: obs,
+  name: speaker,
+  face: (who) => asset(`face-${who.toLowerCase()}`),
+});
 /**
  * The scenes whose Japanese does not match the English one to one (C3 #80): a missing title, a different number
  * of lines, ford lines, endings, answers or notes, a different speaker, or an empty line. Empty when all is translated.
@@ -738,6 +732,7 @@ function lineReset(run) {
   ls = lineRead();
   shownScene = -2;
   heavyLog.length = 0;
+  story.forget();
   burstAt = -BURST_SECONDS;
   bannerSeen = false;
   lineHeld.clear();
@@ -767,6 +762,19 @@ function reflectMotor() {
   for (const b of buttonsOf('[data-motor]'))
     b.setAttribute('aria-pressed', String(held.has(b.dataset.motor ?? '')));
 }
+/** The guide line of the open scene; a language switch keeps it. */
+let openHint = '';
+/**
+ * The lines of a scene on this night, [speaker or '', words], in the language of the moment.
+ * @param {import('./story-en.mjs').Scene} original
+ * @param {LineState} night
+ * @returns {string[][]}
+ */
+function sceneLines(original, night) {
+  const s = sceneWords(original);
+  if (s.endings) return s.endings[night.ending === 0 ? 0 : 1].map((line) => ['', line]);
+  return s.fordLines && night.ford === 0 ? s.fordLines : (s.lines ?? []);
+}
 /** @param {boolean} [redraw] draw the open scene again in the new language (nothing is logged twice) */
 function showScene(redraw = false) {
   const box = $('scene'),
@@ -793,61 +801,42 @@ function showScene(redraw = false) {
       loud: ls.loud,
       bannerShown: !$('line-banner').hidden,
     });
-  $('scene-title').textContent = s.title;
-  // C3 (#80): the scene names its own language (the rest of the night is still marked by #line until C4).
+  // C3 (#80): the scene names its own language.
   fallback(box, false);
-  document.getElementById('scene-result')?.remove();
   const result = legResult(s);
-  if (result) $('scene-title').after(result);
-  const text = $('scene-text');
-  text.replaceChildren();
-  const lines = s.endings
-    ? s.endings[ls.ending === 0 ? 0 : 1].map((line) => ['', line])
-    : s.fordLines && ls.ford === 0
-      ? s.fordLines
-      : (s.lines ?? []);
-  for (const [who, words] of lines) {
-    const p = document.createElement('p');
-    if (who) {
-      const b = document.createElement('b');
-      b.textContent = speaker(who);
-      p.append(b, ' ');
-    } else p.className = 'narration';
-    p.append(words);
-    text.append(p);
-  }
-  if (s.note) {
-    const p = document.createElement('p');
-    p.className = 'note';
-    p.textContent = s.note;
-    text.append(p);
-  }
+  const card = result && !s.heavy ? result : null;
   const hint = !sceneHints.has('close')
     ? 'close'
     : s.options.length > 1 && !sceneHints.has('choice')
       ? 'choice'
       : '';
-  if (hint) {
-    sceneHints.add(hint);
-    const p = document.createElement('p');
-    p.className = 'scene-hint';
-    p.lang = getLang();
-    p.textContent = obs(`tell-${hint}`);
-    text.append(p);
-  }
-  const options = $('scene-options');
-  options.replaceChildren();
-  s.options.forEach((label, option) => {
-    const button = document.createElement('button');
-    button.textContent = label;
-    if (!option) button.className = 'primary';
-    button.onclick = () => lineAnswer(option);
-    options.append(button);
-  });
+  if (hint) sceneHints.add(hint);
+  if (fresh) openHint = hint;
+  const night = ls;
+  const lines = () => sceneLines(original, night);
+  const scene = {
+    title: s.title,
+    tone: box.className,
+    pages: pagesOf(
+      { id: s.id, lines: lines(), note: s.note, result: Boolean(card) },
+      CAST,
+      getLang(),
+    ),
+    hint: openHint ? obs(`tell-${openHint}`) : '',
+    options: s.options,
+    result: card,
+    answer: lineAnswer,
+    lines,
+  };
+  document.getElementById('scene-result')?.remove();
+  // A heavy scene says how far the night is in one quiet line under its title, not on a card.
+  if (result && !card) $('scene-head').after(result);
   $('line-banner').hidden = true;
-  box.scrollTop = 0;
-  const first = options.firstElementChild;
-  if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+  if (fresh) {
+    const art = SCENE_ART[s.id] ?? ['post'];
+    story.picture(asset(`scene-${art[s.endings && ls.ending !== 0 ? 1 : 0]}`));
+    story.open(scene);
+  } else story.reword(scene);
 }
 /** The scenes that open where a leg ends (src/line.c clear_leg); the spill opens from an answer instead. */
 const LEG_END_SCENES = ['stones', 'bell', 'ford', 'cut', 'dawn'];
@@ -855,7 +844,7 @@ const LEG_END_SCENES = ['stones', 'bell', 'ford', 'cut', 'dawn'];
  * The result card on top of a leg-end scene (#72): the leg held in large type, five pips, the cell left,
  * then the failures (the outcome) and the time in the red (a resource), amber when they are not 0. First
  * light adds the night clock. A heavy scene gets one plain grey line and nothing green or gold.
- * @param {Scene} s
+ * @param {import('./story-en.mjs').Scene} s
  */
 function legResult(s) {
   if (!ls || !LEG_END_SCENES.includes(s.id)) return null;
@@ -922,6 +911,27 @@ function lineAnswer(option) {
 function fmtSigned(value, digits) {
   return value.toFixed(digits).replace('-', '−');
 }
+/**
+ * The voice wire while a leg runs: Kit's call with her name in front, or the bare hum, which nobody says.
+ * @param {string} cue '' or a key of CALLS
+ */
+function showCall(cue) {
+  const line = $('line-call'),
+    words = cue ? (getLang() === 'ja' ? CALLS_JA : CALLS)[cue] : '',
+    who = cue && cue !== 'wire' ? speaker('Kit') : '',
+    shown = `${who}|${words}`;
+  if (line.dataset.shown === shown) return;
+  line.dataset.shown = shown;
+  line.className = who ? 'spoken' : 'narrated';
+  line.replaceChildren();
+  if (who) {
+    const tag = document.createElement('b');
+    tag.textContent = who;
+    line.append(tag, ' ');
+  }
+  line.append(words);
+  fallback(line, false);
+}
 /** @returns {[string, Record<string, string>]} the dictionary key of the goal and its values */
 function lineGoal() {
   if (!ls || lineDone()) return ['goal-over', {}];
@@ -941,29 +951,19 @@ function lineUpdate() {
   const [goalKey, goalValues] = lineGoal();
   say($('line-goal'), goalKey, goalValues);
   const goal = $('line-goal').textContent ?? '';
-  const call =
+  const cue =
     ls.scene >= 0 || lineDone()
       ? ''
       : !ls.count
         ? ls.leg === 4
-          ? 'The voice wire hums.'
+          ? 'wire'
           : ''
         : ls.cue === 1
-          ? 'Kit: “Brake! It’s coming in too fast!”'
+          ? 'brake'
           : ls.cue === 2
-            ? 'Kit: “It’s on my mark. Let it go.”'
+            ? 'mark'
             : '';
-  const ja = getLang() === 'ja';
-  const callJa = !call
-    ? ''
-    : ls.cue === 1 && ls.count
-      ? CALLS_JA.brake
-      : ls.cue === 2 && ls.count
-        ? CALLS_JA.mark
-        : CALLS_JA.wire;
-  const callShown = ja ? callJa : call;
-  if ($('line-call').textContent !== callShown) $('line-call').textContent = callShown;
-  fallback($('line-call'), false);
+  showCall(cue);
   $('l-charge').textContent = ls.charge.toFixed(2);
   $('cell-row').dataset.red = String(red);
   $('cell-bar').style.width = `${Math.max(0, Math.min(100, (ls.charge / 0.8) * 100))}%`;
@@ -991,8 +991,9 @@ function lineUpdate() {
     bannerText: banner.textContent,
     heavyLog: heavyLog.map((h) => ({ ...h })),
     sceneText: $('scene').hidden ? '' : $('scene-text').textContent,
+    story: $('scene').hidden ? null : story.view(),
     goalText: goal,
-    callText: call,
+    callText: cue ? CALLS[cue] : '',
     untranslated: UNTRANSLATED,
     coach: nightCoach.view(),
     resultKind: document.getElementById('scene-result')?.className ?? null,
@@ -1000,6 +1001,17 @@ function lineUpdate() {
     burstLeg: performance.now() / 1000 - burstAt <= BURST_SECONDS ? burstLeg : 0,
     gauge: gaugeAt,
   };
+  if (mode === 'line') {
+    afterRecordChange(
+      observeLine(recordsState, {
+        sceneId: ls.scene >= 0 ? SCENES[ls.scene].id : null,
+        leg: ls.leg,
+        route: ls.route,
+        ending: ls.ending,
+        fails: ls.fails,
+      }),
+    );
+  }
 }
 /** @param {number} seconds */
 function lineFrame(seconds) {
@@ -1324,8 +1336,7 @@ const help = window.TmHelp.mount({
   clock: () => (mode === 'free' ? core()._fr_time() : (ls?.time ?? 0)),
   play: () => {
     lineStart();
-    const answer = $('scene-options').firstElementChild;
-    if (answer instanceof HTMLElement) answer.click();
+    lineAnswer(0);
   },
   extra: [
     {
@@ -1373,6 +1384,8 @@ onLang((lang) => {
   langButton.lang = lang === 'en' ? 'ja' : 'en';
   langButton.setAttribute('aria-label', obs('lang-label'));
   setMuted(muted);
+  syncRecordsButtons();
+  recordsModal.refresh();
   // C2 (#79): the night's words follow the switch at once, not on the next frame.
   if (ls) lineUpdate();
   // C3 (#80): an open scene is drawn again in the new language; its choice still waits for a press.

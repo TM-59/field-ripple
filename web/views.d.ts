@@ -70,6 +70,18 @@ interface HeavyEntry {
   bannerShown: boolean;
 }
 
+/** What the reading panel shows (web/story-view.mjs). */
+interface StoryShown {
+  page: number;
+  pages: number;
+  kind: string | null;
+  who: string;
+  /** the words of every page of the scene, one page a line */
+  all: string;
+  /** address of the picture on screen, '' while there is none */
+  art: string;
+}
+
 /** window.lineView. */
 interface LineView extends Omit<LineState, 'scene'> {
   paused: boolean;
@@ -77,7 +89,10 @@ interface LineView extends Omit<LineState, 'scene'> {
   bannerShown: boolean;
   bannerText: string | null;
   heavyLog: HeavyEntry[];
+  /** the words of the page on screen */
   sceneText: string | null;
+  /** the page of the open scene (web/story-view.mjs view()), null when no scene is open */
+  story: StoryShown | null;
   goalText: string;
   callText: string;
   /** scenes whose Japanese does not match the English one to one (empty: all translated) */
@@ -140,12 +155,27 @@ interface HelpOptions {
   extra?: { text: Record<HelpLang, string>; run: () => void }[];
 }
 
+/** window.recordsView: read-only status and preview hook for Records and the 5-stage title. */
+interface RecordsView {
+  percent: number;
+  unlocked: number;
+  total: number;
+  stage: number;
+  stageCount: number;
+  artSrc: string;
+  open: () => void;
+  close: () => void;
+  previewStage: (stage: number) => Promise<void>;
+}
+
 interface Window {
   /** The shared how-to-play page (web/help.js). */
   readonly TmHelp: { mount(options: HelpOptions): { open(): void; close(): void } };
   fieldView?: FieldView;
   lineView?: LineView;
   collideView?: CollideView;
+  /** Records and 5-stage title status (web/records.mjs). */
+  recordsView?: RecordsView;
   /** The three walk-throughs (web/coach.mjs view()), for scripts/smoke.mjs. */
   coachViews?: { free: CoachView; night: CoachView; collide: CoachView };
   /** The music player (web/bgm.mjs) for scripts/bgm-smoke.mjs. */

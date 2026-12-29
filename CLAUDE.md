@@ -67,13 +67,17 @@ Never replace numeric charts with decorative images. Units are stated as dimensi
 No third-party images, audio or fonts, and no designs from existing works.
 The artwork is drawn as the background of the entrance and the observation screen; the physics charts are drawn from the C arrays.
 The prompts and decisions are in `docs/art-direction.md`, and real screenshots in `docs/images/`.
+The scene pictures and portraits of The Flood Line (`assets/scene-*.jpg`, `assets/face-*.jpg`, #131) are original too. They load when their scene opens, never at the start, and the scene reads on without them.
 The observatory (free observation) gets no characters or story. The story is kept separate in "The Flood Line" below.
 
 ## The Flood Line (the story layer, 2026-11-03, issue #7; a richer scenario by the owner's decision)
 
 - `src/line.c` is a play layer on top of `src/field.c` without changing it (a pendulum chain = a mechanical model of sine-Gordon; a uniform torque = ε).
   Scenes open at fixed progress points (the start of the night, the end of each hop), and the story changes only the battery charge, the next mark, the speedometer wobble, the leak of a wet battery,
-  the cost of a lost turn and the drum torque. The lines are in `web/app.mjs`, the beat table in `docs/narrative/beats.json`.
+  the cost of a lost turn and the drum torque. The lines are in `web/story-en.mjs` (Japanese: `web/story-ja.mjs`), the beat table in `docs/narrative/beats.json`.
+- One page carries one voice (#131). `web/voices.mjs` cuts the lines into pages (`say`, `voice` = only heard over the wire, `narrate`, `system`, `result`) and `web/story-view.mjs` draws them.
+  Write a speaker as the first item of the line, never inside the words, and keep speech out of narration: `make voices-check` fails on both. `CAST` in `web/story-en.mjs` says who stands where.
+  `make voices-smoke` (local) reads every page on a desktop and a phone held both ways; add a new scene to its list.
 - The motor starts and stops over 2π t (one period of the line's slowest oscillation), because a sudden torque keeps the whole line ringing and breaks the turn outside the solution.
 - The outcomes are the completion time and the number of on-screen failures. Time in the red is a resource and does not count toward effects or the benefit of choices.
   Ablation uses pairs of 96 seeds and tension 192 independent nights. The 4 beats point the same expected direction on both outcomes, and `make test` requires each choice to benefit both paths.

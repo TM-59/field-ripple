@@ -120,7 +120,8 @@ try {
   await page.waitForFunction(() => window.lineView?.scene === 'hut');
   const s0 = await audible('story');
   assert.equal(s0.cue.gain, STORY_GAIN);
-  await page.click('#scene-options button');
+  await page.click('#scene-options .skip');
+  await page.click('#scene-options .answer');
   await page.waitForFunction(() => window.lineView?.scene === null && !window.lineView.paused);
   await page.waitForFunction(() => window.musicView?.playing === 'line', null, {
     timeout: 60000,

@@ -35,3 +35,40 @@ A local gemma4:e4b draft proposed checks for a hero, enemies, title artwork, ima
 - `docs/images/mobile.jpg`: actual 390-pixel touch-controlled observation.
 
 The numeric art score is a material-completeness proxy, not a judgment of artistic quality. Human first-use impressions and physical-device readability remain unverified.
+
+## Progress-responsive title stages (#129)
+
+Five lighting and atmosphere stages (`assets/title-stage-0.jpg` through `assets/title-stage-4.jpg`, 1440 × 960 progressive JPEG, 95–156 KB each) are derived directly from the original `assets/observatory.jpg` illustration using Pillow color-channel relighting and screen-blended bloom masks (no external APIs, no third-party assets, and no bare geometric placeholders):
+
+| Stage | File | Trigger (from `field-ripple.collection.v1`) | Visual change |
+|---|---|---|---|
+| 0 | `assets/title-stage-0.jpg` | Initial state (`0%`) | Cold blackout midnight: dimmed indigo chamber, muted lamps and sleeping ribbon |
+| 1 | `assets/title-stage-1.jpg` | First unlock (`>= 1` record) | Warm amber relay lamps and left brass generator lit; cyan wave still quiet |
+| 2 | `assets/title-stage-2.jpg` | Early path / bell (`>= 25%` or fork/bell) | Vivid cyan sine-Gordon kink glowing across the rails and reflecting on the floor |
+| 3 | `assets/title-stage-3.jpg` | Late crisis (`>= 55%` or `ford`/`cut`) | Full cyan wave and brass glow with rose-crimson pre-dawn breaking in the right archway |
+| 4 | `assets/title-stage-4.jpg` | Any ending reached or `>= 85%` | Golden-amber sunrise flooding through the mountain archway and tall windows |
+
+Only the single active stage image is loaded on entry; advancing a stage crossfades smoothly (`1.4s`, instant under `prefers-reduced-motion: reduce`). If the active asset returns 404, `#art-warning` is shown and all controls and physics plots continue working.
+
+## The Flood Line: scene pictures and portraits (#131)
+
+Five key scenes have a picture of their own, the other three share the view of your hands at the motor, and each speaker has a portrait. All are original designs made for this game with the open model FLUX.2 [klein] 4B (Apache-2.0) from the prompts below. There is no reference image, no third-party material and no named style or work.
+
+Size 1344 × 768, 4 steps. The outer 3 % was cut off, scenes were resized to 1280 × 720 and saved as progressive JPEG, and the portraits are 256 × 256 crops.
+
+Every prompt starts with "Painterly concept art illustration, muted ink-blue night, restrained amber lamp light, soft film grain, detailed rural 1930s valley" and ends with "Main subject in the centre of the frame, wide cinematic composition, dark calm lower edge. No text, no letters, no logo, no border."
+
+| File in `assets/` | Shown in | Prompt (the part of its own) | Seed |
+|---|---|---|---|
+| `scene-hut.jpg` | The relay hut, ten at night | an old woman with short grey hair, a long dark oilskin coat and a red wool scarf turns the big iron hand crank of a winding drum inside a small wooden relay hut | 11 |
+| `scene-bell.jpg` | The bell | a teenage girl with a black braid, a yellow raincoat and a flat brown cap stands on a river weir platform beside a tall iron post with a bronze bell, looking back at a line of horse carts climbing a dark hill road | 11 |
+| `scene-cut.jpg` | The posts below | no people: a line of tall wooden wire posts toppling one after another into a wide flooding brown river, slack wire falling into the water | 11 |
+| `scene-dawn-ford.jpg` | First light, ford bell | first light after a storm: an old cream coloured bus on a hill road, children's coats drying in its open windows, the same girl alone on the doorstep | 11 |
+| `scene-dawn-siren.jpg` | First light, hill siren | pale daylight after a storm: seen from behind, the same girl walks down a wet hill road toward the bus, a tall siren pole on the hill | 11 |
+| `scene-post.jpg`, `face-you.jpg` | The other scenes, and you | no face: two hands in worn leather gloves grip the wooden handles of an old iron winding motor inside a dark relay hut | 11 |
+| `face-ada.jpg` | Ada | head and shoulders portrait of the old woman, weathered kind stern face, plain dark wooden hut wall behind | 11 |
+| `face-kit.jpg` | Kit | head and shoulders portrait of the girl, eager worried face, rain drops, plain dark blue night behind | 11 |
+
+Each picture was opened at full size before it was taken: hands, faces, stray letters and broken shapes. One picture was made for each prompt and all eight passed; a second seed was not needed. Known small liberties of the pictures: Ada's lamp is an electric bulb and Kit wears two braids in her portrait.
+
+None of them is part of the first load. A scene asks for its picture when it opens, the picture fades in when it has arrived, and the words never wait for it. With the pictures blocked, the scene reads on the plain panel (`node scripts/voices-smoke.mjs` reads the whole night that way too).
