@@ -777,7 +777,7 @@
   #welcome {
     isolation: isolate;
     background:
-      linear-gradient(180deg, rgba(6, 15, 26, 0.5), rgba(6, 15, 26, 0.9) 58%),
+      linear-gradient(180deg, rgba(6, 15, 26, 0.28), rgba(6, 15, 26, 0.88) 62%),
       var(--title-art, url("./assets/title-stage-0.jpg")) center 30% / cover;
   }
   #welcome > *:not(#welcome-art) {
@@ -790,7 +790,7 @@
     z-index: 0;
     pointer-events: none;
     background:
-      linear-gradient(180deg, rgba(6, 15, 26, 0.5), rgba(6, 15, 26, 0.9) 58%),
+      linear-gradient(180deg, rgba(6, 15, 26, 0.28), rgba(6, 15, 26, 0.88) 62%),
       var(--title-art-next, none) center 30% / cover;
     opacity: 0;
     transition: opacity 1.4s ease;
@@ -1040,6 +1040,11 @@
     margin: 0;
   }
   .entry-caption {
+    right: auto;
+    bottom: auto;
+    text-align: left;
+    max-width: 560px;
+    letter-spacing: 0.02em;
     color: #b8c8d3;
     font-size: 14px;
     margin: 8px 0 0;
