@@ -6,6 +6,20 @@ import createField from './field.mjs';
 import { icons, text } from './help_text.mjs';
 import { startHowTo } from './howto.mjs';
 import { fallback, getLang, obs, onLang, say, setLang, startLang } from './i18n.mjs';
+import {
+  buttonLabel,
+  completionPercent,
+  ITEMS,
+  loadRecords,
+  mountRecordsModal,
+  observeCollide,
+  observeFree,
+  observeLine,
+  saveRecords,
+  TITLE_STAGE_COUNT,
+  titleStage,
+  titleStageAsset,
+} from './records.mjs';
 import { CALLS_JA, SCENES_JA, SPEAKERS_JA } from './story-ja.mjs';
 
 /** @param {string} id */
@@ -110,16 +124,127 @@ const howto = startHowTo([
 const canvas = $as('field-plot', HTMLCanvasElement),
   ctx = context2d(canvas);
 const pi = Math.PI;
-const art = new Image();
-art.src = new URL('./assets/observatory.jpg', import.meta.url).href;
-art
-  .decode()
-  .then(() => {
-    artLoaded = true;
-  })
-  .catch(() => {
-    $('art-warning').hidden = false;
-  });
+const recordsState = loadRecords();
+let activeTitleStage = titleStage(recordsState);
+let activeArtSrc = titleStageAsset(activeTitleStage);
+/** @type {HTMLDivElement} */
+const welcomeArt = $as('welcome-art', HTMLDivElement);
+const welcomeEl = $('welcome');
+welcomeEl.style.setProperty('--title-art', `url("${activeArtSrc}")`);
+
+/**
+ * Loads one title stage image lazily (only the active stage is fetched).
+ * @param {number} stage
+ * @param {boolean} animate
+ * @returns {Promise<void>}
+ */
+function applyTitleStage(stage, animate) {
+  const clamped = Math.max(0, Math.min(TITLE_STAGE_COUNT - 1, Math.floor(stage)));
+  const src = titleStageAsset(clamped);
+  const img = new Image();
+  img.src = new URL(src, import.meta.url).href;
+  return img
+    .decode()
+    .then(() => {
+      artLoaded = true;
+      $('art-warning').hidden = true;
+      activeTitleStage = clamped;
+      activeArtSrc = src;
+      if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        welcomeArt.classList.remove('fade-in');
+        welcomeEl.style.setProperty('--title-art', `url("${src}")`);
+      } else {
+        welcomeEl.style.setProperty('--title-art-next', `url("${src}")`);
+        welcomeArt.classList.remove('fade-in');
+        void welcomeArt.offsetWidth;
+        welcomeArt.classList.add('fade-in');
+        setTimeout(() => {
+          welcomeEl.style.setProperty('--title-art', `url("${src}")`);
+          welcomeArt.classList.remove('fade-in');
+        }, 1450);
+      }
+      syncRecordsView();
+    })
+    .catch(() => {
+      if (clamped === activeTitleStage) {
+        artLoaded = false;
+        $('art-warning').hidden = false;
+      }
+      syncRecordsView();
+    });
+}
+void applyTitleStage(activeTitleStage, false);
+
+function syncRecordsButtons() {
+  const label = buttonLabel(recordsState, getLang());
+  const fresh = recordsState.unseen.size > 0;
+  for (const btn of buttonsOf('.records-open')) {
+    btn.textContent = label;
+    btn.classList.toggle('fresh', fresh);
+  }
+}
+
+/** @type {(() => void)[]} */
+let recordsResume = [];
+const recordsModal = mountRecordsModal({
+  state: recordsState,
+  getLang,
+  onPause: (on) => {
+    if (!on) {
+      for (const go of recordsResume) go();
+      recordsResume = [];
+      return;
+    }
+    if (mode === 'line' && !linePaused) {
+      linePause(true);
+      recordsResume.push(() => linePause(false));
+    }
+    if (mode === 'free' && !paused) {
+      setPaused(true);
+      recordsResume.push(() => setPaused(false));
+    }
+    if (window.collideView?.running && collide) {
+      collide.pause();
+      recordsResume.push(() => $('collide-run').click());
+    }
+  },
+  onViewed: () => {
+    syncRecordsButtons();
+    syncRecordsView();
+  },
+});
+
+function syncRecordsView() {
+  window.recordsView = {
+    percent: completionPercent(recordsState),
+    unlocked: recordsState.unlocked.size,
+    total: ITEMS.length,
+    stage: activeTitleStage,
+    stageCount: TITLE_STAGE_COUNT,
+    artSrc: activeArtSrc,
+    open: () => recordsModal.open(),
+    close: () => recordsModal.close(),
+    previewStage: (stage) => applyTitleStage(stage, false),
+  };
+}
+
+/** @param {boolean} changed */
+function afterRecordChange(changed) {
+  if (!changed) return;
+  saveRecords(recordsState);
+  syncRecordsButtons();
+  const nextStage = titleStage(recordsState);
+  if (nextStage > activeTitleStage) {
+    void applyTitleStage(nextStage, true);
+  }
+  syncRecordsView();
+}
+
+for (const btn of buttonsOf('.records-open')) {
+  btn.addEventListener('click', () => recordsModal.open());
+}
+syncRecordsButtons();
+syncRecordsView();
 
 function clearInput() {
   keys.clear();
@@ -313,7 +438,16 @@ function update() {
     held: [...keys, ...pointers.values()],
     coach: freeCoach.view(),
   };
-  if (started && mode === 'free') plot();
+  if (started && mode === 'free') {
+    afterRecordChange(
+      observeFree(recordsState, {
+        velocity: state.velocity,
+        width: state.width,
+        time: state.time,
+      }),
+    );
+    plot();
+  }
 }
 function direction() {
   const held = new Set([...keys, ...pointers.values()]);
@@ -344,6 +478,7 @@ function frame(now) {
     if (k.mode === 0 && k.param !== 0.5) collideDid.preset = true;
     if (k.mode === 1) collideDid.breather = true;
     if (k.mode === 1 && k.running) collideDid.breatherRun = true;
+    afterRecordChange(observeCollide(recordsState, { mode: k.mode, time: k.time, start: k.start }));
   }
   collideCoach.tick(now, mode !== 'free');
   window.coachViews = {
@@ -1000,6 +1135,17 @@ function lineUpdate() {
     burstLeg: performance.now() / 1000 - burstAt <= BURST_SECONDS ? burstLeg : 0,
     gauge: gaugeAt,
   };
+  if (mode === 'line') {
+    afterRecordChange(
+      observeLine(recordsState, {
+        sceneId: ls.scene >= 0 ? SCENES[ls.scene].id : null,
+        leg: ls.leg,
+        route: ls.route,
+        ending: ls.ending,
+        fails: ls.fails,
+      }),
+    );
+  }
 }
 /** @param {number} seconds */
 function lineFrame(seconds) {
@@ -1373,6 +1519,8 @@ onLang((lang) => {
   langButton.lang = lang === 'en' ? 'ja' : 'en';
   langButton.setAttribute('aria-label', obs('lang-label'));
   setMuted(muted);
+  syncRecordsButtons();
+  recordsModal.refresh();
   // C2 (#79): the night's words follow the switch at once, not on the next frame.
   if (ls) lineUpdate();
   // C3 (#80): an open scene is drawn again in the new language; its choice still waits for a press.

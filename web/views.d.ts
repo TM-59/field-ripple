@@ -140,12 +140,27 @@ interface HelpOptions {
   extra?: { text: Record<HelpLang, string>; run: () => void }[];
 }
 
+/** window.recordsView: read-only status and preview hook for Records and the 5-stage title. */
+interface RecordsView {
+  percent: number;
+  unlocked: number;
+  total: number;
+  stage: number;
+  stageCount: number;
+  artSrc: string;
+  open: () => void;
+  close: () => void;
+  previewStage: (stage: number) => Promise<void>;
+}
+
 interface Window {
   /** The shared how-to-play page (web/help.js). */
   readonly TmHelp: { mount(options: HelpOptions): { open(): void; close(): void } };
   fieldView?: FieldView;
   lineView?: LineView;
   collideView?: CollideView;
+  /** Records and 5-stage title status (web/records.mjs). */
+  recordsView?: RecordsView;
   /** The three walk-throughs (web/coach.mjs view()), for scripts/smoke.mjs. */
   coachViews?: { free: CoachView; night: CoachView; collide: CoachView };
   /** The music player (web/bgm.mjs) for scripts/bgm-smoke.mjs. */
