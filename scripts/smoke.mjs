@@ -67,6 +67,19 @@ const boxOf = async (locator) => {
   if (!box) throw new Error('the element is not visible');
   return box;
 };
+/**
+ * Goes to the last page of the open scene, where its answers are.
+ * @param {import('playwright').Page} page
+ * @param {boolean} skip in one press; otherwise page after page with Next
+ */
+async function toAnswers(page, skip) {
+  const button = page.locator(skip ? '#scene-options .skip' : '#scene-options .next');
+  while (await button.count()) await button.click();
+  await page.waitForFunction(() => {
+    const shown = window.lineView?.story;
+    return shown && shown.page === shown.pages - 1;
+  });
+}
 /** @param {import('playwright').Page} page */
 const inspect = async (page) => present(await page.evaluate(() => window.fieldView), 'fieldView');
 /**
@@ -264,10 +277,13 @@ try {
         }
         if (seen.at(-1) !== v.scene) {
           seen.push(v.scene);
-          // The first scene says how to close it, the first choice that nothing moves until a press (#75).
-          if (v.scene === 'hut') assert.match(v.sceneText ?? '', /Press an answer/);
-          if (v.scene === 'stones') assert.match(v.sceneText ?? '', /A choice\. Nothing moves/);
           results[v.scene] = [v.resultKind, v.resultText];
+          // The first scene is read with Next, one voice a page; the others jump to their answers (#131).
+          await toAnswers(p, v.scene !== 'hut');
+          // The first scene says how to close it, the first choice that nothing moves until a press (#75).
+          const { sceneText } = await line(p);
+          if (v.scene === 'hut') assert.match(sceneText ?? '', /Press an answer/);
+          if (v.scene === 'stones') assert.match(sceneText ?? '', /A choice\. Nothing moves/);
         }
         if (['spill', 'ford', 'cut'].includes(v.scene)) {
           assert(!v.bannerShown, `banner over ${v.scene}`);
@@ -280,7 +296,7 @@ try {
           break;
         }
         const option = v.scene === 'stones' ? route : v.scene === 'ford' ? ford : 0;
-        await p.locator('#scene-options button').nth(option).click();
+        await p.locator('#scene-options .answer').nth(option).click();
         if (heavyOpen) {
           // The first moments after a heavy scene: no "mark held" banner.
           for (let k = 0; k < 4; k++) {
@@ -348,7 +364,7 @@ try {
       results,
       bursts,
       gaugeSeen,
-      ending: v.sceneText ?? '',
+      ending: v.story?.all ?? '',
       fails: v.fails,
       time: v.time,
     };
@@ -402,7 +418,8 @@ try {
       return button instanceof HTMLButtonElement && !button.disabled;
     });
     await p.locator('#line-start').tap();
-    await p.locator('#scene-options button').first().tap();
+    await toAnswers(p, true);
+    await p.locator('#scene-options .answer').first().tap();
     // The footer lines stay clear of the motor buttons (#84: at 667x375 they were drawn over "Up the valley").
     const crossed = await p.evaluate(() =>
       [...document.querySelectorAll('footer span')].flatMap((s) => {
@@ -731,7 +748,8 @@ try {
   // C2 (#79): the night's HUD and controls; the scenes wait for C3 and stay English.
   await ja.locator('#line-start').click();
   // The first mark is set when the hut scene is answered (src/line.c start_leg).
-  await ja.locator('#scene-options button').first().click();
+  await toAnswers(ja, true);
+  await ja.locator('#scene-options .answer').first().click();
   assert.equal(await ja.textContent('#line-leg'), '区間 1 / 5 · 堰へ');
   assert.equal(await ja.getAttribute('#line-leg', 'lang'), 'ja');
   assert.equal(await ja.textContent('#line-goal'), 'turn を堰の印まで運び、止める。');
@@ -778,10 +796,21 @@ try {
   assert.equal(sv.scene, 'hut');
   assert.equal(await story.textContent('#scene-title'), '中継小屋、夜の十時');
   assert.equal(await story.getAttribute('#scene', 'lang'), 'ja');
-  assert.match(sv.sceneText ?? '', /^エイダ ダムがしゃべってる/);
-  assert.equal(await story.textContent('#scene-options button'), '最初の turn を送る');
+  assert.match(sv.sceneText ?? '', /^エイダダムがしゃべってる/);
+  // The log lists what has been read, and the switch keeps the line on screen (#131).
+  await story.locator('#scene-options .next').click();
+  await story.locator('#scene-log').click();
+  assert.equal(await story.locator('#scene-history .row').count(), 2);
+  await story.locator('#scene-log').click();
   await story.locator('#lang').click();
   sv = await line(story);
+  assert.match(sv.sceneText ?? '', /past the red line/);
+  await story.locator('#lang').click();
+  await toAnswers(story, true);
+  assert.equal(await story.textContent('#scene-options .answer'), '最初の turn を送る');
+  await story.locator('#lang').click();
+  sv = await line(story);
+  assert.equal(await story.textContent('#scene-options .answer'), 'Send the first turn');
   assert.equal(await story.textContent('#scene-title'), 'The relay hut, ten at night');
   assert.equal(sv.scene, 'hut');
   assert(sv.paused, 'the scene still waits for its answer');

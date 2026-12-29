@@ -8,7 +8,7 @@ SRC     := src/field.c src/svg.c src/render.c src/gif.c src/pair.c src/packet.c 
 EMCC    ?= emcc
 PORT    ?= 4190
 
-.PHONY: all test bench story story-check web smoke help-check play plots clean theory-figs theory-check
+.PHONY: all test bench story story-check web smoke help-check voices-check play plots clean theory-figs theory-check
 all: field-ripple
 
 field-ripple: $(SRC) src/main.c src/pair.h src/packet.h src/phi4.h src/kdv.h src/maxwell.h src/wave.h src/quench.h
@@ -92,7 +92,7 @@ bench: bench_field
 	./bench_field
 
 web: dist/field.mjs
-	cp web/index.html web/style.css web/app.mjs web/collide.mjs web/bgm.mjs web/i18n.mjs web/celebrate.mjs web/coach.mjs web/howto.mjs web/help.js web/help_text.mjs web/story-ja.mjs web/records.mjs dist/
+	cp web/index.html web/style.css web/app.mjs web/collide.mjs web/bgm.mjs web/i18n.mjs web/celebrate.mjs web/coach.mjs web/howto.mjs web/help.js web/help_text.mjs web/story-en.mjs web/story-ja.mjs web/story-view.mjs web/voices.mjs web/records.mjs dist/
 	mkdir -p dist/bgm
 	cp web/bgm/* dist/bgm/
 	mkdir -p dist/assets
@@ -110,7 +110,11 @@ dist/field.mjs: src/field.c src/observer.c src/line.c src/line_web.c src/pair.c 
 help-check:
 	node scripts/help-check.mjs
 
-smoke: web help-check
+# One voice a page in every scene, branch and ending, in both languages (no browser).
+voices-check:
+	node scripts/voices-test.mjs
+
+smoke: web help-check voices-check
 	node scripts/smoke.mjs
 
 play: web

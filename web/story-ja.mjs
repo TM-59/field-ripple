@@ -16,11 +16,14 @@
 /** @type {Record<string, string>} */
 export const SPEAKERS_JA = { Ada: 'エイダ', Kit: 'キット', You: 'あなた' };
 
-/** Kit's calls over the voice wire while a leg runs (the English is in app.mjs). */
+/**
+ * Kit's calls over the voice wire while a leg runs (the English is CALLS in story-en.mjs).
+ * @type {Record<string, string>}
+ */
 export const CALLS_JA = {
   wire: '声の線がうなっている。',
-  brake: 'キット「ブレーキ! 速すぎる!」',
-  mark: 'キット「私の印に乗った。離して。」',
+  brake: 'ブレーキ! 速すぎる!',
+  mark: '私の印に乗った。離して。',
 };
 
 /** @type {Record<string, SceneWords>} */
