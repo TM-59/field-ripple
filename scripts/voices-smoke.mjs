@@ -124,6 +124,25 @@ async function read(lang, [screen, width, height], pictures) {
       if (shots) await page.waitForTimeout(150);
     }
     for (;;) {
+      if (pictures) {
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll('.voice-face')].every(
+            (el) => el instanceof HTMLImageElement && el.complete && el.naturalWidth > 0,
+          ),
+        );
+        // A speaker keeps one portrait element: a new one for every page showed an empty frame first.
+        const kept = await page.evaluate(() => {
+          const face = document.querySelector('.voice-face');
+          if (!(face instanceof HTMLImageElement)) return true;
+          const mark = document.querySelector('.voice-name b')?.textContent ?? '';
+          const known = face.dataset.smoke === mark;
+          const first = !document.documentElement.dataset.faces?.includes(`|${mark}|`);
+          face.dataset.smoke = mark;
+          if (first) document.documentElement.dataset.faces += `|${mark}|`;
+          return known || first;
+        });
+        assert.ok(kept, 'the portrait was made again for a new page');
+      }
       const seen = await page.evaluate(() => {
         const height = innerHeight,
           stage = document.getElementById('scene')?.getBoundingClientRect(),
